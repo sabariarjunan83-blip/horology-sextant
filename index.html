@@ -21,11 +21,16 @@
           <span class="solaris-icon">☀</span>
           <span>SOLARIS: <strong id="solaris-count">0</strong> / <strong id="solaris-total">2</strong></span>
         </div>
+        <div class="hud-badge" id="lunaris-counter">
+          <span class="lunaris-icon">☾</span>
+          <span>LUNARIS: <strong id="lunaris-count">0</strong> / <strong id="lunaris-total">2</strong></span>
+        </div>
       </div>
 
       <div class="hud-center">
         <button class="chamber-btn active" id="btn-chamber-1">1. Pocketwatch</button>
         <button class="chamber-btn" id="btn-chamber-2">2. Shifting Shoal</button>
+        <button class="chamber-btn" id="btn-chamber-3">3. Escapement</button>
       </div>
 
       <div class="hud-right">
@@ -65,9 +70,16 @@
       </div>
     </div>
 
+    <!-- Escapement Pallet Controls (Chamber 3) -->
+    <div id="escapement-hud" class="hidden">
+      <button class="pallet-btn" id="btn-pallet-entry">Entry Pallet [1]</button>
+      <span id="escapement-status">ENGAGE CORRECT PALLET TO UNLOCK ROUTE</span>
+      <button class="pallet-btn" id="btn-pallet-exit">Exit Pallet [2]</button>
+    </div>
+
     <!-- Controls Hint -->
     <div id="controls-hint">
-      Move: <strong>WASD / Arrows</strong> &nbsp;|&nbsp; Left Nod: <strong>Q / E</strong> &nbsp;|&nbsp; Right Nod: <strong>Z / C</strong>
+      Move: <strong>WASD / Arrows</strong> &nbsp;|&nbsp; Left Nod: <strong>Q / E</strong> &nbsp;|&nbsp; Right Nod: <strong>Z / C</strong> &nbsp;|&nbsp; Pallets: <strong>1 / 2</strong>
     </div>
   </div>
 

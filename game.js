@@ -4,6 +4,10 @@ const ctx = canvas.getContext('2d');
 // HUD Elements
 const novaCountEl = document.getElementById('nova-count');
 const novaTotalEl = document.getElementById('nova-total');
+const solarisCountEl = document.getElementById('solaris-count');
+const solarisTotalEl = document.getElementById('solaris-total');
+const lunarisCountEl = document.getElementById('lunaris-count');
+const lunarisTotalEl = document.getElementById('lunaris-total');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
 const sliderLeft = document.getElementById('slider-left');
@@ -12,49 +16,151 @@ const angleLeftVal = document.getElementById('angle-left-val');
 const angleRightVal = document.getElementById('angle-right-val');
 const alignmentFill = document.getElementById('alignment-fill');
 const alignmentLabel = document.getElementById('alignment-label');
+const btnChamber1 = document.getElementById('btn-chamber-1');
+const btnChamber2 = document.getElementById('btn-chamber-2');
+const btnChamber3 = document.getElementById('btn-chamber-3');
+const btnResetSave = document.getElementById('btn-reset-save');
+const escapementHud = document.getElementById('escapement-hud');
+const btnPalletEntry = document.getElementById('btn-pallet-entry');
+const btnPalletExit = document.getElementById('btn-pallet-exit');
+const escapementStatus = document.getElementById('escapement-status');
 
-// Chamber Geometry
-const CHAMBER = {
-  cx: 480,
-  cy: 290,
-  radius: 230,
-  chasmLeft: 435,
-  chasmRight: 525,
-  laneTop: 255,
-  laneBottom: 325,
+const SAVE_KEY = 'horology_sextant_save_v1';
+
+// Chamber Configurations
+const CHAMBERS = {
+  1: {
+    name: 'Pocketwatch Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 435,
+    chasmRight: 525,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 330,
+    startY: 290,
+    targetLeft: 15,
+    targetRight: -15,
+    tolerance: 4,
+    obstacles: [],
+  },
+  2: {
+    name: 'Shifting Shoal Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 415,
+    chasmRight: 545,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 315,
+    startY: 290,
+    targetLeft: 22,
+    targetRight: -18,
+    tolerance: 4,
+    obstacles: [
+      { baseX: 375, baseY: 290, dx: 0, dy: 95, speed: 1.8, phase: 0, radius: 16, x: 375, y: 290 },
+      { baseX: 480, baseY: 290, dx: 0, dy: 115, speed: 2.3, phase: 1.7, radius: 18, x: 480, y: 290 },
+      { baseX: 585, baseY: 290, dx: 0, dy: 95, speed: 2.0, phase: 3.1, radius: 16, x: 585, y: 290 },
+    ],
+  },
+  3: {
+    name: 'Escapement Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 425,
+    chasmRight: 535,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 320,
+    startY: 290,
+    targetLeft: 10,
+    targetRight: -10,
+    tolerance: 4,
+    obstacles: [],
+  },
 };
+
+// Escapement State (Chamber 3)
+const escapement = {
+  activePallet: null, // 'entry' | 'exit' | null
+  wheelAngle: 0,
+  routeUnlocked: false,
+};
+
+let currentChamberId = 1;
+let CHAMBER = CHAMBERS[currentChamberId];
 
 // Sextant State (Two-Side Nod Mechanism)
 const sextant = {
-  leftAngle: -25,   // Index Mirror (degrees)
-  rightAngle: 30,   // Horizon Mirror (degrees)
-  targetLeft: 15,
-  targetRight: -15,
-  tolerance: 4,
+  leftAngle: -25,
+  rightAngle: 30,
   aligned: false,
   alignmentPct: 0,
 };
 
 // Player State
 const player = {
-  x: 330,
-  y: 290,
+  x: CHAMBER.startX,
+  y: CHAMBER.startY,
   radius: 13,
   speed: 210,
-  vx: 0,
-  vy: 0,
+  hitFlash: 0,
 };
 
-// Nova Collectibles
-const novas = [
-  { x: 330, y: 190, collected: false, pulse: 0 },
-  { x: 480, y: 290, collected: false, pulse: 1.5 }, // Inside the Safe Sea Lane
-  { x: 630, y: 290, collected: false, pulse: 3.0 }, // Across on the East Deck
+// Collectibles (persisted via localStorage)
+const collectibles = [
+  { id: 'nova-1', type: 'nova', chamber: 1, x: 330, y: 190, collected: false, pulse: 0 },
+  { id: 'nova-2', type: 'nova', chamber: 1, x: 480, y: 290, collected: false, pulse: 1.5 },
+  { id: 'nova-3', type: 'nova', chamber: 1, x: 630, y: 290, collected: false, pulse: 3.0 },
+  { id: 'solaris-1', type: 'solaris', chamber: 2, x: 480, y: 290, collected: false, pulse: 0.5 },
+  { id: 'solaris-2', type: 'solaris', chamber: 2, x: 645, y: 290, collected: false, pulse: 2.2 },
+  { id: 'lunaris-1', type: 'lunaris', chamber: 3, x: 480, y: 290, collected: false, pulse: 1.0 },
+  { id: 'lunaris-2', type: 'lunaris', chamber: 3, x: 640, y: 290, collected: false, pulse: 2.6 },
 ];
-let novaCount = 0;
-novaTotalEl.textContent = novas.length;
 
-// Particles for collection & alignment
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (Array.isArray(data.collectedIds)) {
+      for (const item of collectibles) {
+        item.collected = data.collectedIds.includes(item.id);
+      }
+    }
+  } catch {
+    // Ignore malformed storage
+  }
+}
+
+function saveProgress() {
+  try {
+    const collectedIds = collectibles.filter((c) => c.collected).map((c) => c.id);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ collectedIds }));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function updateCounters() {
+  const novas = collectibles.filter((c) => c.type === 'nova');
+  const solaris = collectibles.filter((c) => c.type === 'solaris');
+  const lunaris = collectibles.filter((c) => c.type === 'lunaris');
+  novaCountEl.textContent = novas.filter((c) => c.collected).length;
+  novaTotalEl.textContent = novas.length;
+  solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
+  solarisTotalEl.textContent = solaris.length;
+  lunarisCountEl.textContent = lunaris.filter((c) => c.collected).length;
+  lunarisTotalEl.textContent = lunaris.length;
+}
+
+loadProgress();
+updateCounters();
+
+// Particles
 const particles = [];
 
 // Input State
@@ -64,6 +170,60 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => {
   keys[e.key.toLowerCase()] = false;
+});
+
+// Chamber Switching
+function switchChamber(id) {
+  currentChamberId = id;
+  CHAMBER = CHAMBERS[id];
+  player.x = CHAMBER.startX;
+  player.y = CHAMBER.startY;
+  player.hitFlash = 0;
+
+  sextant.leftAngle = -25;
+  sextant.rightAngle = 30;
+  sliderLeft.value = sextant.leftAngle;
+  sliderRight.value = sextant.rightAngle;
+
+  btnChamber1.classList.toggle('active', id === 1);
+  btnChamber2.classList.toggle('active', id === 2);
+  btnChamber3.classList.toggle('active', id === 3);
+  escapementHud.classList.toggle('hidden', id !== 3);
+}
+
+btnChamber1.addEventListener('click', () => switchChamber(1));
+btnChamber2.addEventListener('click', () => switchChamber(2));
+btnChamber3.addEventListener('click', () => switchChamber(3));
+
+function setPallet(pallet) {
+  escapement.activePallet = pallet;
+  escapement.routeUnlocked = pallet === 'exit';
+  btnPalletEntry.classList.toggle('active', pallet === 'entry');
+  btnPalletExit.classList.toggle('active', pallet === 'exit');
+  if (escapement.routeUnlocked) {
+    escapementStatus.textContent = 'EXIT PALLET ENGAGED — ROUTE UNLOCKED';
+    escapementStatus.style.color = '#2ec4b6';
+    spawnParticles(CHAMBER.cx, CHAMBER.cy, '#a8dadc', 22);
+  } else {
+    escapementStatus.textContent = 'ENTRY PALLET STALLED — TRY EXIT PALLET [2]';
+    escapementStatus.style.color = '#e63946';
+  }
+}
+
+btnPalletEntry.addEventListener('click', () => setPallet('entry'));
+btnPalletExit.addEventListener('click', () => setPallet('exit'));
+window.addEventListener('keydown', (e) => {
+  if (currentChamberId === 3) {
+    if (e.key === '1') setPallet('entry');
+    if (e.key === '2') setPallet('exit');
+  }
+});
+
+btnResetSave.addEventListener('click', () => {
+  localStorage.removeItem(SAVE_KEY);
+  for (const item of collectibles) item.collected = false;
+  updateCounters();
+  switchChamber(currentChamberId);
 });
 
 // HUD Slider & Button Listeners
@@ -104,21 +264,31 @@ function spawnParticles(x, y, color, count = 18) {
   }
 }
 
-// Check if a position is walkable
+function isRouteOpen() {
+  return currentChamberId === 3 ? escapement.routeUnlocked : sextant.aligned;
+}
+
+function isInsideSafeLane(x, y) {
+  return (
+    isRouteOpen() &&
+    x >= CHAMBER.chasmLeft - 4 &&
+    x <= CHAMBER.chasmRight + 4 &&
+    y >= CHAMBER.laneTop &&
+    y <= CHAMBER.laneBottom
+  );
+}
+
 function isWalkable(nx, ny) {
-  // Must be inside the circular pocketwatch chamber
   const dx = nx - CHAMBER.cx;
   const dy = ny - CHAMBER.cy;
   if (Math.hypot(dx, dy) > CHAMBER.radius - player.radius - 6) {
     return false;
   }
 
-  // Check Astral Sea Chasm
   const inChasmX = nx + player.radius > CHAMBER.chasmLeft && nx - player.radius < CHAMBER.chasmRight;
   if (inChasmX) {
-    // Only walkable if Safe Sea Lane is aligned AND player is within lane Y bounds
     const inLaneY = ny - player.radius >= CHAMBER.laneTop && ny + player.radius <= CHAMBER.laneBottom;
-    if (!sextant.aligned || !inLaneY) {
+    if (!isRouteOpen() || !inLaneY) {
       return false;
     }
   }
@@ -130,8 +300,9 @@ let clockTime = 0;
 
 function update(dt) {
   clockTime += dt;
+  if (player.hitFlash > 0) player.hitFlash = Math.max(0, player.hitFlash - dt * 2.5);
 
-  // Sextant keyboard controls (Q/E for Left Nod, Z/C for Right Nod)
+  // Sextant keyboard controls
   const nodSpeed = 45 * dt;
   if (keys['q']) adjustMirror('left', -nodSpeed);
   if (keys['e']) adjustMirror('left', nodSpeed);
@@ -139,13 +310,13 @@ function update(dt) {
   if (keys['c']) adjustMirror('right', nodSpeed);
 
   // Update Sextant Alignment
-  const errLeft = Math.abs(sextant.leftAngle - sextant.targetLeft);
-  const errRight = Math.abs(sextant.rightAngle - sextant.targetRight);
+  const errLeft = Math.abs(sextant.leftAngle - CHAMBER.targetLeft);
+  const errRight = Math.abs(sextant.rightAngle - CHAMBER.targetRight);
   const totalErr = errLeft + errRight;
   sextant.alignmentPct = Math.max(0, Math.min(100, 100 - (totalErr / 60) * 100));
 
   const wasAligned = sextant.aligned;
-  sextant.aligned = errLeft <= sextant.tolerance && errRight <= sextant.tolerance;
+  sextant.aligned = errLeft <= CHAMBER.tolerance && errRight <= CHAMBER.tolerance;
 
   if (sextant.aligned && !wasAligned) {
     spawnParticles(CHAMBER.cx, CHAMBER.cy, '#2ec4b6', 24);
@@ -168,7 +339,7 @@ function update(dt) {
     alignmentLabel.style.color = '#a89878';
   }
 
-  // Player Movement (WASD or Arrow Keys)
+  // Player Movement
   let mx = 0;
   let my = 0;
   if (keys['w'] || keys['arrowup']) my -= 1;
@@ -188,16 +359,31 @@ function update(dt) {
     if (isWalkable(player.x, nextY)) player.y = nextY;
   }
 
-  // Nova Collection
-  for (const nova of novas) {
-    nova.pulse += dt * 3;
-    if (!nova.collected) {
-      const dist = Math.hypot(player.x - nova.x, player.y - nova.y);
+  // Moving Obstacles & Collision Detection (Shifting Shoal Chamber)
+  for (const obs of CHAMBER.obstacles) {
+    obs.x = obs.baseX + Math.sin(clockTime * obs.speed + obs.phase) * obs.dx;
+    obs.y = obs.baseY + Math.sin(clockTime * obs.speed + obs.phase) * obs.dy;
+
+    const dist = Math.hypot(player.x - obs.x, player.y - obs.y);
+    if (dist < player.radius + obs.radius && !isInsideSafeLane(player.x, player.y)) {
+      spawnParticles(player.x, player.y, '#e63946', 16);
+      player.x = CHAMBER.startX;
+      player.y = CHAMBER.startY;
+      player.hitFlash = 1.0;
+    }
+  }
+
+  // Collectible Pickup & Save Progress
+  for (const item of collectibles) {
+    if (item.chamber !== currentChamberId) continue;
+    item.pulse += dt * 3;
+    if (!item.collected) {
+      const dist = Math.hypot(player.x - item.x, player.y - item.y);
       if (dist < player.radius + 14) {
-        nova.collected = true;
-        novaCount++;
-        novaCountEl.textContent = novaCount;
-        spawnParticles(nova.x, nova.y, '#ffd166', 22);
+        item.collected = true;
+        updateCounters();
+        saveProgress();
+        spawnParticles(item.x, item.y, item.type === 'solaris' ? '#ff9f1c' : '#ffd166', 24);
       }
     }
   }
@@ -238,7 +424,7 @@ function drawGear(x, y, radius, teeth, rotation, color) {
 function drawChamber() {
   const { cx, cy, radius } = CHAMBER;
 
-  // Outer Pocketwatch Crown (top)
+  // Outer Pocketwatch Crown
   ctx.fillStyle = '#8a6a3e';
   ctx.fillRect(cx - 16, cy - radius - 26, 32, 22);
   ctx.strokeStyle = '#d4a359';
@@ -254,21 +440,25 @@ function drawChamber() {
   ctx.clip();
 
   const grad = ctx.createRadialGradient(cx, cy, 20, cx, cy, radius);
-  grad.addColorStop(0, '#1c2233');
-  grad.addColorStop(1, '#101420');
+  if (currentChamberId === 1) {
+    grad.addColorStop(0, '#1c2233');
+    grad.addColorStop(1, '#101420');
+  } else {
+    grad.addColorStop(0, '#13262f');
+    grad.addColorStop(1, '#0b151c');
+  }
   ctx.fillStyle = grad;
   ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
 
-  // Subtle Clockwork Gears in background
+  // Subtle Clockwork Gears
   drawGear(cx - 110, cy - 60, 65, 14, clockTime * 0.25, 'rgba(212, 163, 89, 0.12)');
   drawGear(cx + 115, cy + 55, 75, 16, -clockTime * 0.2, 'rgba(212, 163, 89, 0.12)');
   drawGear(cx, cy, 120, 24, clockTime * 0.08, 'rgba(212, 163, 89, 0.07)');
 
-  // Astral Sea Chasm (divides West & East Decks)
+  // Astral Sea Chasm
   ctx.fillStyle = '#07090e';
   ctx.fillRect(CHAMBER.chasmLeft, cy - radius, CHAMBER.chasmRight - CHAMBER.chasmLeft, radius * 2);
 
-  // Chasm energy ripples
   ctx.strokeStyle = 'rgba(230, 57, 70, 0.28)';
   ctx.lineWidth = 1.5;
   for (let y = cy - radius; y < cy + radius; y += 22) {
@@ -279,8 +469,8 @@ function drawChamber() {
     ctx.stroke();
   }
 
-  // First Safe Sea Lane (when Horizon Mirrors are aligned)
-  if (sextant.aligned) {
+  // Safe Sea Lane / Navigation Route
+  if (isRouteOpen()) {
     const laneGrad = ctx.createLinearGradient(CHAMBER.chasmLeft, 0, CHAMBER.chasmRight, 0);
     laneGrad.addColorStop(0, 'rgba(46, 196, 182, 0.35)');
     laneGrad.addColorStop(0.5, 'rgba(46, 196, 182, 0.65)');
@@ -303,10 +493,24 @@ function drawChamber() {
     );
   }
 
+  // Moving Obstacles (Shifting Shoal)
+  for (const obs of CHAMBER.obstacles) {
+    ctx.save();
+    ctx.translate(obs.x, obs.y);
+    ctx.fillStyle = '#3a2229';
+    ctx.strokeStyle = '#e63946';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, obs.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   ctx.restore();
 
   // Brass Bezel
-  ctx.strokeStyle = '#d4a359';
+  ctx.strokeStyle = currentChamberId === 1 ? '#d4a359' : '#52b788';
   ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -332,17 +536,14 @@ function drawSextantMirrors() {
   const leftMirror = { x: 265, y: 120 };
   const rightMirror = { x: 695, y: 120 };
 
-  // Draw light ray from Left Nod -> Right Nod -> Horizon Target
   const leftRad = (sextant.leftAngle * Math.PI) / 180;
   const rightRad = (sextant.rightAngle * Math.PI) / 180;
 
-  // Ray 1: From Left Mirror toward Right Mirror (deflected by leftAngle - targetLeft)
-  const errL = (sextant.leftAngle - sextant.targetLeft) * 0.03;
+  const errL = (sextant.leftAngle - CHAMBER.targetLeft) * 0.03;
   const midX = rightMirror.x;
   const midY = rightMirror.y + Math.sin(errL) * 260;
 
-  // Ray 2: From Right Mirror down toward Chamber Center
-  const errR = (sextant.rightAngle - sextant.targetRight) * 0.03;
+  const errR = (sextant.rightAngle - CHAMBER.targetRight) * 0.03;
   const endX = CHAMBER.cx + Math.sin(errR + errL) * 180;
   const endY = CHAMBER.cy;
 
@@ -357,7 +558,6 @@ function drawSextantMirrors() {
   ctx.stroke();
   ctx.restore();
 
-  // Draw Mirror Nodes
   [
     { pos: leftMirror, rad: leftRad, label: 'INDEX' },
     { pos: rightMirror, rad: rightRad, label: 'HORIZON' },
@@ -379,29 +579,55 @@ function drawSextantMirrors() {
   });
 }
 
-function drawNovas() {
-  for (const nova of novas) {
-    if (nova.collected) continue;
-    const scale = 1 + Math.sin(nova.pulse) * 0.15;
+function drawCollectibles() {
+  for (const item of collectibles) {
+    if (item.chamber !== currentChamberId || item.collected) continue;
+    const scale = 1 + Math.sin(item.pulse) * 0.15;
     ctx.save();
-    ctx.translate(nova.x, nova.y);
+    ctx.translate(item.x, item.y);
     ctx.scale(scale, scale);
 
-    // Glow
-    ctx.shadowColor = '#ffd166';
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = '#ffd166';
-
-    // 4-point star
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const r = i % 2 === 0 ? 12 : 4;
-      const a = (i * Math.PI) / 4;
-      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    if (item.type === 'solaris') {
+      ctx.shadowColor = '#ff9f1c';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ff9f1c';
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + clockTime * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 11, Math.sin(a) * 11);
+        ctx.lineTo(Math.cos(a) * 15, Math.sin(a) * 15);
+        ctx.stroke();
+      }
+    } else if (item.type === 'lunaris') {
+      ctx.shadowColor = '#a8dadc';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#a8dadc';
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0b151c';
+      ctx.beginPath();
+      ctx.arc(4, -3, 8, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 === 0 ? 12 : 4;
+        const a = (i * Math.PI) / 4;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.closePath();
-    ctx.fill();
     ctx.restore();
   }
 }
@@ -409,10 +635,10 @@ function drawNovas() {
 function drawPlayer() {
   ctx.save();
   ctx.translate(player.x, player.y);
-  ctx.shadowColor = '#64dfdf';
+  ctx.shadowColor = player.hitFlash > 0 ? '#e63946' : '#64dfdf';
   ctx.shadowBlur = 12;
-  ctx.fillStyle = '#e8dcc4';
-  ctx.strokeStyle = '#2ec4b6';
+  ctx.fillStyle = player.hitFlash > 0 ? '#ffccd5' : '#e8dcc4';
+  ctx.strokeStyle = player.hitFlash > 0 ? '#e63946' : '#2ec4b6';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
@@ -442,7 +668,7 @@ function loop(now) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawChamber();
   drawSextantMirrors();
-  drawNovas();
+  drawCollectibles();
   drawPlayer();
   drawParticles();
 
