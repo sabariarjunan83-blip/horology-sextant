@@ -195,6 +195,57 @@ canvas {
   text-shadow: 0 0 12px #ffbe0b;
 }
 
+.destiny-icon {
+  color: #ff006e;
+  font-size: 16px;
+  text-shadow: 0 0 12px #ff006e;
+}
+
+#victory-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 13, 20, 0.85);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 20;
+}
+
+#victory-overlay.hidden {
+  display: none;
+}
+
+.victory-card {
+  background: #161b2a;
+  border: 2px solid #ffd166;
+  border-radius: 16px;
+  padding: 28px 36px;
+  text-align: center;
+  box-shadow: 0 0 40px rgba(255, 209, 102, 0.35);
+}
+
+.victory-card h2 {
+  color: #ffd166;
+  margin-bottom: 10px;
+  letter-spacing: 1.5px;
+}
+
+.victory-card p {
+  color: #e8dcc4;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+
+.victory-card button {
+  background: #2ec4b6;
+  color: #10131d;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;

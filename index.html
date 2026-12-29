@@ -109,6 +109,10 @@
           <span class="abstracles-icon">❂</span>
           <span>ABSTRACLES: <strong id="abstracles-count">0</strong> / <strong id="abstracles-total">2</strong></span>
         </div>
+        <div class="hud-badge" id="destiny-counter">
+          <span class="destiny-icon">✵</span>
+          <span>DESTINY: <strong id="destiny-count">0</strong> / <strong id="destiny-total">2</strong></span>
+        </div>
       </div>
 
       <div class="hud-center">
@@ -136,6 +140,7 @@
         <button class="chamber-btn" id="btn-chamber-22">22. Guardian</button>
         <button class="chamber-btn" id="btn-chamber-23">23. Final Nav</button>
         <button class="chamber-btn" id="btn-chamber-24">24. Master Clock</button>
+        <button class="chamber-btn" id="btn-chamber-25">25. Legendary</button>
       </div>
 
       <div class="hud-right">
@@ -182,6 +187,15 @@
       <button class="pallet-btn" id="btn-pallet-exit">Exit Pallet [2]</button>
       <button class="pallet-btn hidden" id="btn-pallet-b-entry">Esc B Entry [3]</button>
       <button class="pallet-btn hidden" id="btn-pallet-b-exit">Esc B Exit [4]</button>
+    </div>
+
+    <!-- Victory Sequence Overlay -->
+    <div id="victory-overlay" class="hidden">
+      <div class="victory-card">
+        <h2>✵ HOROLOGY MASTERED ✵</h2>
+        <p>You aligned the Astral Sextant and conquered all 25 Chambers!</p>
+        <button id="btn-victory-close">Continue Exploring</button>
+      </div>
     </div>
 
     <!-- Controls Hint -->
