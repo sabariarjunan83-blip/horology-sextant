@@ -123,6 +123,12 @@ canvas {
   text-shadow: 0 0 8px #90e0ef;
 }
 
+.celestia-icon {
+  color: #fff3b0;
+  font-size: 17px;
+  text-shadow: 0 0 10px #ffd166;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;

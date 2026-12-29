@@ -26,6 +26,8 @@ const phoenixCountEl = document.getElementById('phoenix-count');
 const phoenixTotalEl = document.getElementById('phoenix-total');
 const crystalCountEl = document.getElementById('crystal-count');
 const crystalTotalEl = document.getElementById('crystal-total');
+const celestiaCountEl = document.getElementById('celestia-count');
+const celestiaTotalEl = document.getElementById('celestia-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -47,6 +49,7 @@ const btnChamber9 = document.getElementById('btn-chamber-9');
 const btnChamber10 = document.getElementById('btn-chamber-10');
 const btnChamber11 = document.getElementById('btn-chamber-11');
 const btnChamber12 = document.getElementById('btn-chamber-12');
+const btnChamber13 = document.getElementById('btn-chamber-13');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -291,12 +294,33 @@ const CHAMBERS = {
       { x: 605, y: 375, radius: 34, slipSpeed: 90 },
     ],
   },
+  13: {
+    name: 'Triple Sextant Trial',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 425,
+    chasmRight: 535,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 315,
+    startY: 290,
+    targetLeft: 20,
+    targetRight: -20,
+    tolerance: 3,
+    obstacles: [],
+    conveyors: [
+      { x: 305, y: 200, w: 350, h: 38, dir: 1, speed: 68 },
+      { x: 305, y: 342, w: 350, h: 38, dir: -1, speed: 68 },
+    ],
+  },
 };
 
 let timedLaneRemaining = 0;
 let dualPalletStep = 0; // 0: need Entry, 1: need Exit, 2: primed
 let twinEscA = null; // 'entry' | 'exit' | null
 let twinEscB = null; // 'entry' | 'exit' | null
+let tripleTrialCount = 0;
 
 let sextantActivations = 0;
 
@@ -356,6 +380,8 @@ const collectibles = [
   { id: 'phoenix-2', type: 'phoenix', chamber: 11, x: 640, y: 290, collected: false, pulse: 2.0 },
   { id: 'crystal-1', type: 'crystal', chamber: 12, x: 480, y: 290, collected: false, pulse: 0.7 },
   { id: 'crystal-2', type: 'crystal', chamber: 12, x: 645, y: 290, collected: false, pulse: 2.2 },
+  { id: 'celestia-1', type: 'celestia', chamber: 13, x: 635, y: 219, collected: false, pulse: 0.8 },
+  { id: 'celestia-2', type: 'celestia', chamber: 13, x: 635, y: 361, collected: false, pulse: 2.3 },
 ];
 
 function loadProgress() {
@@ -395,6 +421,7 @@ function updateCounters() {
   const draco = collectibles.filter((c) => c.type === 'draco');
   const phoenix = collectibles.filter((c) => c.type === 'phoenix');
   const crystal = collectibles.filter((c) => c.type === 'crystal');
+  const celestia = collectibles.filter((c) => c.type === 'celestia');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -419,6 +446,8 @@ function updateCounters() {
   phoenixTotalEl.textContent = phoenix.length;
   crystalCountEl.textContent = crystal.filter((c) => c.collected).length;
   crystalTotalEl.textContent = crystal.length;
+  celestiaCountEl.textContent = celestia.filter((c) => c.collected).length;
+  celestiaTotalEl.textContent = celestia.length;
 }
 
 loadProgress();
@@ -461,10 +490,12 @@ function switchChamber(id) {
   btnChamber10.classList.toggle('active', id === 10);
   btnChamber11.classList.toggle('active', id === 11);
   btnChamber12.classList.toggle('active', id === 12);
+  btnChamber13.classList.toggle('active', id === 13);
   timedLaneRemaining = 0;
   dualPalletStep = 0;
   twinEscA = null;
   twinEscB = null;
+  tripleTrialCount = 0;
   escapementHud.classList.toggle('hidden', id !== 3 && id !== 9 && id !== 11);
   btnPalletBEntry.classList.toggle('hidden', id !== 11);
   btnPalletBExit.classList.toggle('hidden', id !== 11);
@@ -482,6 +513,7 @@ btnChamber9.addEventListener('click', () => switchChamber(9));
 btnChamber10.addEventListener('click', () => switchChamber(10));
 btnChamber11.addEventListener('click', () => switchChamber(11));
 btnChamber12.addEventListener('click', () => switchChamber(12));
+btnChamber13.addEventListener('click', () => switchChamber(13));
 
 function setTwinPallet(which, pallet) {
   if (which === 'A') {
@@ -554,6 +586,19 @@ function setPallet(pallet) {
       ctx.lineTo(9, 0);
       ctx.lineTo(0, 14);
       ctx.lineTo(-9, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'celestia') {
+      ctx.shadowColor = '#fff3b0';
+      ctx.shadowBlur = 20;
+      ctx.fillStyle = '#fff3b0';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + clockTime * 1.2;
+        const r = i % 2 === 0 ? 14 : 5;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
       ctx.closePath();
       ctx.fill();
     } else {
@@ -639,6 +684,7 @@ function isRouteOpen() {
   if (currentChamberId === 3) return escapement.routeUnlocked;
   if (currentChamberId === 9) return dualPalletStep === 2 && sextant.aligned;
   if (currentChamberId === 11) return twinEscA === 'exit' && twinEscB === 'exit';
+  if (currentChamberId === 13) return tripleTrialCount >= 3;
   if (CHAMBER.timedDuration) return timedLaneRemaining > 0;
   return sextant.aligned;
 }
@@ -697,6 +743,9 @@ function update(dt) {
     spawnParticles(CHAMBER.cx, CHAMBER.cy, '#2ec4b6', 24);
     if (CHAMBER.timedDuration) {
       timedLaneRemaining = CHAMBER.timedDuration;
+    }
+    if (currentChamberId === 13) {
+      tripleTrialCount++;
     }
     sextantActivations++;
     activationCountEl.textContent = sextantActivations;
@@ -1236,6 +1285,19 @@ function drawCollectibles() {
       ctx.lineTo(9, 0);
       ctx.lineTo(0, 14);
       ctx.lineTo(-9, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'celestia') {
+      ctx.shadowColor = '#fff3b0';
+      ctx.shadowBlur = 20;
+      ctx.fillStyle = '#fff3b0';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + clockTime * 1.2;
+        const r = i % 2 === 0 ? 14 : 5;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
       ctx.closePath();
       ctx.fill();
     } else {
