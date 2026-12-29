@@ -39,7 +39,51 @@ canvas {
   right: 18px;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 10px;
   pointer-events: none;
+}
+
+.hud-left,
+.hud-center,
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-center,
+.hud-right {
+  pointer-events: auto;
+}
+
+.solaris-icon {
+  color: #ff9f1c;
+  font-size: 17px;
+  text-shadow: 0 0 8px #ff9f1c;
+}
+
+.chamber-btn,
+.reset-btn {
+  background: rgba(16, 19, 29, 0.88);
+  color: #d4b886;
+  border: 1px solid #8a6a3e;
+  border-radius: 16px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.chamber-btn:hover,
+.reset-btn:hover {
+  background: #2b2419;
+}
+
+.chamber-btn.active {
+  background: #8a6a3e;
+  color: #10131d;
+  font-weight: 600;
 }
 
 .hud-badge {
