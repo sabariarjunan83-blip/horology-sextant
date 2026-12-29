@@ -8,6 +8,9 @@ const solarisCountEl = document.getElementById('solaris-count');
 const solarisTotalEl = document.getElementById('solaris-total');
 const lunarisCountEl = document.getElementById('lunaris-count');
 const lunarisTotalEl = document.getElementById('lunaris-total');
+const aetherCountEl = document.getElementById('aether-count');
+const aetherTotalEl = document.getElementById('aether-total');
+const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
 const sliderLeft = document.getElementById('slider-left');
@@ -19,6 +22,7 @@ const alignmentLabel = document.getElementById('alignment-label');
 const btnChamber1 = document.getElementById('btn-chamber-1');
 const btnChamber2 = document.getElementById('btn-chamber-2');
 const btnChamber3 = document.getElementById('btn-chamber-3');
+const btnChamber4 = document.getElementById('btn-chamber-4');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -81,7 +85,29 @@ const CHAMBERS = {
     tolerance: 4,
     obstacles: [],
   },
+  4: {
+    name: 'Conveyor Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 435,
+    chasmRight: 525,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 320,
+    startY: 290,
+    targetLeft: 18,
+    targetRight: -12,
+    tolerance: 4,
+    obstacles: [],
+    conveyors: [
+      { x: 310, y: 205, w: 340, h: 42, dir: 1, speed: 65 },
+      { x: 310, y: 333, w: 340, h: 42, dir: -1, speed: 65 },
+    ],
+  },
 };
+
+let sextantActivations = 0;
 
 // Escapement State (Chamber 3)
 const escapement = {
@@ -119,6 +145,8 @@ const collectibles = [
   { id: 'solaris-2', type: 'solaris', chamber: 2, x: 645, y: 290, collected: false, pulse: 2.2 },
   { id: 'lunaris-1', type: 'lunaris', chamber: 3, x: 480, y: 290, collected: false, pulse: 1.0 },
   { id: 'lunaris-2', type: 'lunaris', chamber: 3, x: 640, y: 290, collected: false, pulse: 2.6 },
+  { id: 'aether-1', type: 'aether', chamber: 4, x: 625, y: 226, collected: false, pulse: 0.8 },
+  { id: 'aether-2', type: 'aether', chamber: 4, x: 625, y: 354, collected: false, pulse: 2.1 },
 ];
 
 function loadProgress() {
@@ -149,12 +177,15 @@ function updateCounters() {
   const novas = collectibles.filter((c) => c.type === 'nova');
   const solaris = collectibles.filter((c) => c.type === 'solaris');
   const lunaris = collectibles.filter((c) => c.type === 'lunaris');
+  const aether = collectibles.filter((c) => c.type === 'aether');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
   solarisTotalEl.textContent = solaris.length;
   lunarisCountEl.textContent = lunaris.filter((c) => c.collected).length;
   lunarisTotalEl.textContent = lunaris.length;
+  aetherCountEl.textContent = aether.filter((c) => c.collected).length;
+  aetherTotalEl.textContent = aether.length;
 }
 
 loadProgress();
@@ -188,12 +219,14 @@ function switchChamber(id) {
   btnChamber1.classList.toggle('active', id === 1);
   btnChamber2.classList.toggle('active', id === 2);
   btnChamber3.classList.toggle('active', id === 3);
+  btnChamber4.classList.toggle('active', id === 4);
   escapementHud.classList.toggle('hidden', id !== 3);
 }
 
 btnChamber1.addEventListener('click', () => switchChamber(1));
 btnChamber2.addEventListener('click', () => switchChamber(2));
 btnChamber3.addEventListener('click', () => switchChamber(3));
+btnChamber4.addEventListener('click', () => switchChamber(4));
 
 function setPallet(pallet) {
   escapement.activePallet = pallet;
@@ -320,6 +353,14 @@ function update(dt) {
 
   if (sextant.aligned && !wasAligned) {
     spawnParticles(CHAMBER.cx, CHAMBER.cy, '#2ec4b6', 24);
+    sextantActivations++;
+    activationCountEl.textContent = sextantActivations;
+    if (sextantActivations % 3 === 0 && CHAMBERS[4].conveyors) {
+      for (const conv of CHAMBERS[4].conveyors) {
+        conv.dir *= -1;
+      }
+      spawnParticles(CHAMBER.cx, CHAMBER.cy, '#c77dff', 28);
+    }
   }
 
   // Sync HUD
@@ -357,6 +398,21 @@ function update(dt) {
 
     if (isWalkable(nextX, player.y)) player.x = nextX;
     if (isWalkable(player.x, nextY)) player.y = nextY;
+  }
+
+  // Conveyor Moving Platforms (Chamber 4)
+  if (CHAMBER.conveyors) {
+    for (const conv of CHAMBER.conveyors) {
+      if (
+        player.x >= conv.x &&
+        player.x <= conv.x + conv.w &&
+        player.y >= conv.y &&
+        player.y <= conv.y + conv.h
+      ) {
+        const pushX = player.x + conv.dir * conv.speed * dt;
+        if (isWalkable(pushX, player.y)) player.x = pushX;
+      }
+    }
   }
 
   // Moving Obstacles & Collision Detection (Shifting Shoal Chamber)
@@ -493,6 +549,32 @@ function drawChamber() {
     );
   }
 
+  // Conveyor Moving Platforms (Chamber 4)
+  if (CHAMBER.conveyors) {
+    for (const conv of CHAMBER.conveyors) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(199, 125, 255, 0.16)';
+      ctx.strokeStyle = '#c77dff';
+      ctx.lineWidth = 2;
+      ctx.fillRect(conv.x, conv.y, conv.w, conv.h);
+      ctx.strokeRect(conv.x, conv.y, conv.w, conv.h);
+
+      // Animated direction chevrons
+      const offset = ((clockTime * conv.speed * conv.dir) % 30 + 30) % 30;
+      ctx.strokeStyle = 'rgba(199, 125, 255, 0.65)';
+      ctx.lineWidth = 2;
+      for (let x = conv.x + offset; x < conv.x + conv.w - 10; x += 30) {
+        const cyMid = conv.y + conv.h / 2;
+        ctx.beginPath();
+        ctx.moveTo(x - 5 * conv.dir, cyMid - 7);
+        ctx.lineTo(x + 5 * conv.dir, cyMid);
+        ctx.lineTo(x - 5 * conv.dir, cyMid + 7);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   // Moving Obstacles (Shifting Shoal)
   for (const obs of CHAMBER.obstacles) {
     ctx.save();
@@ -613,6 +695,17 @@ function drawCollectibles() {
       ctx.fillStyle = '#0b151c';
       ctx.beginPath();
       ctx.arc(4, -3, 8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (item.type === 'aether') {
+      ctx.shadowColor = '#c77dff';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#c77dff';
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(10, 0);
+      ctx.lineTo(0, 13);
+      ctx.lineTo(-10, 0);
+      ctx.closePath();
       ctx.fill();
     } else {
       ctx.shadowColor = '#ffd166';

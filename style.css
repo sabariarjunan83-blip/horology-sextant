@@ -69,6 +69,12 @@ canvas {
   text-shadow: 0 0 8px #a8dadc;
 }
 
+.aether-icon {
+  color: #c77dff;
+  font-size: 17px;
+  text-shadow: 0 0 8px #c77dff;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;
