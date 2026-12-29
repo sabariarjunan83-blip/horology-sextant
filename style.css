@@ -147,6 +147,12 @@ canvas {
   text-shadow: 0 0 10px #ffe66d;
 }
 
+.galaxy-icon {
+  color: #b5179e;
+  font-size: 15px;
+  text-shadow: 0 0 10px #b5179e;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;
