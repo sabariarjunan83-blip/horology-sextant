@@ -30,6 +30,8 @@ const celestiaCountEl = document.getElementById('celestia-count');
 const celestiaTotalEl = document.getElementById('celestia-total');
 const infinityCountEl = document.getElementById('infinity-count');
 const infinityTotalEl = document.getElementById('infinity-total');
+const phantomCountEl = document.getElementById('phantom-count');
+const phantomTotalEl = document.getElementById('phantom-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -53,6 +55,7 @@ const btnChamber11 = document.getElementById('btn-chamber-11');
 const btnChamber12 = document.getElementById('btn-chamber-12');
 const btnChamber13 = document.getElementById('btn-chamber-13');
 const btnChamber14 = document.getElementById('btn-chamber-14');
+const btnChamber15 = document.getElementById('btn-chamber-15');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -338,6 +341,26 @@ const CHAMBERS = {
       { baseX: 590, baseY: 290, dx: 0, dy: 85, speed: 2.4, phase: 2.4, radius: 14, x: 590, y: 290 },
     ],
   },
+  15: {
+    name: 'Mechanical Observatory',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 425,
+    chasmRight: 535,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 315,
+    startY: 290,
+    targetLeft: 12,
+    targetRight: -12,
+    tolerance: 3,
+    obstacles: [],
+    gearPlatforms: [
+      { hubX: 355, hubY: 290, orbitR: 50, radius: 28, speed: 1.2, phase: 0, x: 355, y: 290, prevX: 355, prevY: 290 },
+      { hubX: 605, hubY: 290, orbitR: 50, radius: 28, speed: -1.2, phase: Math.PI, x: 605, y: 290, prevX: 605, prevY: 290 },
+    ],
+  },
 };
 
 let timedLaneRemaining = 0;
@@ -408,6 +431,8 @@ const collectibles = [
   { id: 'celestia-2', type: 'celestia', chamber: 13, x: 635, y: 361, collected: false, pulse: 2.3 },
   { id: 'infinity-1', type: 'infinity', chamber: 14, x: 480, y: 290, collected: false, pulse: 0.6 },
   { id: 'infinity-2', type: 'infinity', chamber: 14, x: 645, y: 290, collected: false, pulse: 2.1 },
+  { id: 'phantom-1', type: 'phantom', chamber: 15, x: 480, y: 290, collected: false, pulse: 0.7 },
+  { id: 'phantom-2', type: 'phantom', chamber: 15, x: 645, y: 290, collected: false, pulse: 2.2 },
 ];
 
 function loadProgress() {
@@ -449,6 +474,7 @@ function updateCounters() {
   const crystal = collectibles.filter((c) => c.type === 'crystal');
   const celestia = collectibles.filter((c) => c.type === 'celestia');
   const infinity = collectibles.filter((c) => c.type === 'infinity');
+  const phantom = collectibles.filter((c) => c.type === 'phantom');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -477,6 +503,8 @@ function updateCounters() {
   celestiaTotalEl.textContent = celestia.length;
   infinityCountEl.textContent = infinity.filter((c) => c.collected).length;
   infinityTotalEl.textContent = infinity.length;
+  phantomCountEl.textContent = phantom.filter((c) => c.collected).length;
+  phantomTotalEl.textContent = phantom.length;
 }
 
 loadProgress();
@@ -521,6 +549,7 @@ function switchChamber(id) {
   btnChamber12.classList.toggle('active', id === 12);
   btnChamber13.classList.toggle('active', id === 13);
   btnChamber14.classList.toggle('active', id === 14);
+  btnChamber15.classList.toggle('active', id === 15);
   timedLaneRemaining = 0;
   dualPalletStep = 0;
   twinEscA = null;
@@ -545,6 +574,7 @@ btnChamber11.addEventListener('click', () => switchChamber(11));
 btnChamber12.addEventListener('click', () => switchChamber(12));
 btnChamber13.addEventListener('click', () => switchChamber(13));
 btnChamber14.addEventListener('click', () => switchChamber(14));
+btnChamber15.addEventListener('click', () => switchChamber(15));
 
 function setTwinPallet(which, pallet) {
   if (which === 'A') {
@@ -643,6 +673,19 @@ function setPallet(pallet) {
       ctx.beginPath();
       ctx.arc(6, 0, 5.5, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (item.type === 'phantom') {
+      ctx.shadowColor = '#e0aaff';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#e0aaff';
+      ctx.beginPath();
+      ctx.arc(0, -2, 10, Math.PI, 0);
+      ctx.lineTo(10, 10);
+      ctx.lineTo(4, 6);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-4, 6);
+      ctx.lineTo(-10, 10);
+      ctx.closePath();
+      ctx.fill();
     } else {
       dualPalletStep = 0;
       escapementStatus.textContent = 'SEQUENCE RESET — PRESS ENTRY [1] FIRST';
@@ -1353,6 +1396,19 @@ function drawCollectibles() {
       ctx.beginPath();
       ctx.arc(6, 0, 5.5, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (item.type === 'phantom') {
+      ctx.shadowColor = '#e0aaff';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#e0aaff';
+      ctx.beginPath();
+      ctx.arc(0, -2, 10, Math.PI, 0);
+      ctx.lineTo(10, 10);
+      ctx.lineTo(4, 6);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-4, 6);
+      ctx.lineTo(-10, 10);
+      ctx.closePath();
+      ctx.fill();
     } else {
       ctx.shadowColor = '#ffd166';
       ctx.shadowBlur = 16;

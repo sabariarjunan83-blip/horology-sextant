@@ -135,6 +135,12 @@ canvas {
   text-shadow: 0 0 10px #72efdd;
 }
 
+.phantom-icon {
+  color: #e0aaff;
+  font-size: 15px;
+  text-shadow: 0 0 10px #e0aaff;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;
