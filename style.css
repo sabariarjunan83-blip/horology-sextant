@@ -75,6 +75,12 @@ canvas {
   text-shadow: 0 0 8px #c77dff;
 }
 
+.chronos-icon {
+  color: #4cc9f0;
+  font-size: 17px;
+  text-shadow: 0 0 8px #4cc9f0;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;
