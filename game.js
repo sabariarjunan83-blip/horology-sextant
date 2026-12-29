@@ -46,6 +46,10 @@ const vertexCountEl = document.getElementById('vertex-count');
 const vertexTotalEl = document.getElementById('vertex-total');
 const titanCountEl = document.getElementById('titan-count');
 const titanTotalEl = document.getElementById('titan-total');
+const mirageCountEl = document.getElementById('mirage-count');
+const mirageTotalEl = document.getElementById('mirage-total');
+const abstraclesCountEl = document.getElementById('abstracles-count');
+const abstraclesTotalEl = document.getElementById('abstracles-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -77,6 +81,8 @@ const btnChamber19 = document.getElementById('btn-chamber-19');
 const btnChamber20 = document.getElementById('btn-chamber-20');
 const btnChamber21 = document.getElementById('btn-chamber-21');
 const btnChamber22 = document.getElementById('btn-chamber-22');
+const btnChamber23 = document.getElementById('btn-chamber-23');
+const btnChamber24 = document.getElementById('btn-chamber-24');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -540,6 +546,61 @@ const CHAMBERS = {
       { baseX: 585, baseY: 290, dx: 0, dy: 95, speed: 2.4, phase: 3.0, radius: 16, x: 585, y: 290 },
     ],
   },
+  23: {
+    name: 'Final Navigation',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 420,
+    chasmRight: 540,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 310,
+    startY: 290,
+    targetLeft: 20,
+    targetRight: -20,
+    tolerance: 2,
+    obstacles: [
+      { baseX: 375, baseY: 290, dx: 0, dy: 95, speed: 2.5, phase: 0, radius: 15, x: 375, y: 290 },
+      { baseX: 585, baseY: 290, dx: 0, dy: 95, speed: 2.5, phase: Math.PI, radius: 15, x: 585, y: 290 },
+    ],
+    conveyors: [
+      { x: 305, y: 190, w: 350, h: 38, dir: 1, speed: 75 },
+      { x: 305, y: 352, w: 350, h: 38, dir: -1, speed: 75 },
+    ],
+    coils: [
+      { x: 350, y: 290, radius: 32, slipSpeed: 90 },
+      { x: 610, y: 290, radius: 32, slipSpeed: -90 },
+    ],
+  },
+  24: {
+    name: 'Master Clock',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 420,
+    chasmRight: 540,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 310,
+    startY: 290,
+    targetLeft: 24,
+    targetRight: -24,
+    tolerance: 2,
+    obstacles: [
+      { baseX: 375, baseY: 290, dx: 0, dy: 95, speed: 2.7, phase: 0, radius: 15, x: 375, y: 290 },
+      { baseX: 480, baseY: 290, dx: 30, dy: 95, speed: 2.9, phase: 1.5, radius: 16, x: 480, y: 290 },
+      { baseX: 585, baseY: 290, dx: 0, dy: 95, speed: 2.7, phase: 3.0, radius: 15, x: 585, y: 290 },
+    ],
+    conveyors: [
+      { x: 305, y: 190, w: 350, h: 38, dir: 1, speed: 80 },
+      { x: 305, y: 352, w: 350, h: 38, dir: -1, speed: 80 },
+    ],
+    coils: [
+      { x: 350, y: 290, radius: 32, slipSpeed: 95 },
+      { x: 610, y: 290, radius: 32, slipSpeed: -95 },
+    ],
+  },
 };
 
 let timedLaneRemaining = 0;
@@ -626,6 +687,10 @@ const collectibles = [
   { id: 'vertex-2', type: 'vertex', chamber: 21, x: 645, y: 290, collected: false, pulse: 2.1 },
   { id: 'titan-1', type: 'titan', chamber: 22, x: 480, y: 290, collected: false, pulse: 0.7 },
   { id: 'titan-2', type: 'titan', chamber: 22, x: 645, y: 290, collected: false, pulse: 2.2 },
+  { id: 'mirage-1', type: 'mirage', chamber: 23, x: 635, y: 209, collected: false, pulse: 0.6 },
+  { id: 'mirage-2', type: 'mirage', chamber: 23, x: 635, y: 371, collected: false, pulse: 2.1 },
+  { id: 'abstracles-1', type: 'abstracles', chamber: 24, x: 635, y: 209, collected: false, pulse: 0.8 },
+  { id: 'abstracles-2', type: 'abstracles', chamber: 24, x: 635, y: 371, collected: false, pulse: 2.3 },
 ];
 
 function loadProgress() {
@@ -675,6 +740,8 @@ function updateCounters() {
   const zenith = collectibles.filter((c) => c.type === 'zenith');
   const vertex = collectibles.filter((c) => c.type === 'vertex');
   const titan = collectibles.filter((c) => c.type === 'titan');
+  const mirage = collectibles.filter((c) => c.type === 'mirage');
+  const abstracles = collectibles.filter((c) => c.type === 'abstracles');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -719,6 +786,10 @@ function updateCounters() {
   vertexTotalEl.textContent = vertex.length;
   titanCountEl.textContent = titan.filter((c) => c.collected).length;
   titanTotalEl.textContent = titan.length;
+  mirageCountEl.textContent = mirage.filter((c) => c.collected).length;
+  mirageTotalEl.textContent = mirage.length;
+  abstraclesCountEl.textContent = abstracles.filter((c) => c.collected).length;
+  abstraclesTotalEl.textContent = abstracles.length;
 }
 
 loadProgress();
@@ -771,12 +842,14 @@ function switchChamber(id) {
   btnChamber20.classList.toggle('active', id === 20);
   btnChamber21.classList.toggle('active', id === 21);
   btnChamber22.classList.toggle('active', id === 22);
+  btnChamber23.classList.toggle('active', id === 23);
+  btnChamber24.classList.toggle('active', id === 24);
   timedLaneRemaining = 0;
   dualPalletStep = 0;
   twinEscA = null;
   twinEscB = null;
   tripleTrialCount = 0;
-  escapementHud.classList.toggle('hidden', id !== 3 && id !== 9 && id !== 11 && id !== 16 && id !== 22);
+  escapementHud.classList.toggle('hidden', id !== 3 && id !== 9 && id !== 11 && id !== 16 && id !== 22 && id !== 24);
   btnPalletBEntry.classList.toggle('hidden', id !== 11);
   btnPalletBExit.classList.toggle('hidden', id !== 11);
 }
@@ -803,6 +876,8 @@ btnChamber19.addEventListener('click', () => switchChamber(19));
 btnChamber20.addEventListener('click', () => switchChamber(20));
 btnChamber21.addEventListener('click', () => switchChamber(21));
 btnChamber22.addEventListener('click', () => switchChamber(22));
+btnChamber23.addEventListener('click', () => switchChamber(23));
+btnChamber24.addEventListener('click', () => switchChamber(24));
 
 function setTwinPallet(which, pallet) {
   if (which === 'A') {
@@ -833,7 +908,7 @@ function setPallet(pallet) {
   btnPalletEntry.classList.toggle('active', pallet === 'entry');
   btnPalletExit.classList.toggle('active', pallet === 'exit');
 
-  if (currentChamberId === 9 || currentChamberId === 16 || currentChamberId === 22) {
+  if (currentChamberId === 9 || currentChamberId === 16 || currentChamberId === 22 || currentChamberId === 24) {
     if (pallet === 'entry') {
       dualPalletStep = 1;
       escapementStatus.textContent = 'STEP 1/2: ENTRY ENGAGED — NOW PRESS EXIT [2]';
@@ -990,6 +1065,30 @@ function setPallet(pallet) {
       }
       ctx.closePath();
       ctx.fill();
+    } else if (item.type === 'mirage') {
+      ctx.shadowColor = '#64dfdf';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#64dfdf';
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(11, 0);
+      ctx.lineTo(0, 13);
+      ctx.lineTo(-11, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'abstracles') {
+      ctx.shadowColor = '#ffbe0b';
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = '#ffbe0b';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + clockTime * 1.5;
+        const r = i % 2 === 0 ? 14 : 6;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
     } else {
       dualPalletStep = 0;
       escapementStatus.textContent = 'SEQUENCE RESET — PRESS ENTRY [1] FIRST';
@@ -1014,7 +1113,7 @@ btnPalletExit.addEventListener('click', () => setPallet('exit'));
 btnPalletBEntry.addEventListener('click', () => setTwinPallet('B', 'entry'));
 btnPalletBExit.addEventListener('click', () => setTwinPallet('B', 'exit'));
 window.addEventListener('keydown', (e) => {
-  if (currentChamberId === 3 || currentChamberId === 9 || currentChamberId === 11 || currentChamberId === 16 || currentChamberId === 22) {
+  if (currentChamberId === 3 || currentChamberId === 9 || currentChamberId === 11 || currentChamberId === 16 || currentChamberId === 22 || currentChamberId === 24) {
     if (e.key === '1') setPallet('entry');
     if (e.key === '2') setPallet('exit');
   }
@@ -1071,7 +1170,7 @@ function spawnParticles(x, y, color, count = 18) {
 
 function isRouteOpen() {
   if (currentChamberId === 3) return escapement.routeUnlocked;
-  if (currentChamberId === 9 || currentChamberId === 16 || currentChamberId === 22) return dualPalletStep === 2 && sextant.aligned;
+  if (currentChamberId === 9 || currentChamberId === 16 || currentChamberId === 22 || currentChamberId === 24) return dualPalletStep === 2 && sextant.aligned;
   if (currentChamberId === 11) return twinEscA === 'exit' && twinEscB === 'exit';
   if (currentChamberId === 13) return tripleTrialCount >= 3;
   if (CHAMBER.timedDuration) return timedLaneRemaining > 0;
@@ -1786,6 +1885,30 @@ function drawCollectibles() {
         const py = Math.sin(a) * 12;
         if (i === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'mirage') {
+      ctx.shadowColor = '#64dfdf';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#64dfdf';
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(11, 0);
+      ctx.lineTo(0, 13);
+      ctx.lineTo(-11, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'abstracles') {
+      ctx.shadowColor = '#ffbe0b';
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = '#ffbe0b';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + clockTime * 1.5;
+        const r = i % 2 === 0 ? 14 : 6;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
       }
       ctx.closePath();
       ctx.fill();

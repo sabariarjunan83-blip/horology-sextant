@@ -189,6 +189,12 @@ canvas {
   text-shadow: 0 0 10px #64dfdf;
 }
 
+.abstracles-icon {
+  color: #ffbe0b;
+  font-size: 16px;
+  text-shadow: 0 0 12px #ffbe0b;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;
