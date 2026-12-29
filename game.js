@@ -14,6 +14,8 @@ const chronosCountEl = document.getElementById('chronos-count');
 const chronosTotalEl = document.getElementById('chronos-total');
 const eclipseCountEl = document.getElementById('eclipse-count');
 const eclipseTotalEl = document.getElementById('eclipse-total');
+const auroraCountEl = document.getElementById('aurora-count');
+const auroraTotalEl = document.getElementById('aurora-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -29,6 +31,7 @@ const btnChamber3 = document.getElementById('btn-chamber-3');
 const btnChamber4 = document.getElementById('btn-chamber-4');
 const btnChamber5 = document.getElementById('btn-chamber-5');
 const btnChamber6 = document.getElementById('btn-chamber-6');
+const btnChamber7 = document.getElementById('btn-chamber-7');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -150,6 +153,26 @@ const CHAMBERS = {
     tolerance: 2,
     obstacles: [],
   },
+  7: {
+    name: 'Rotating Gear Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 430,
+    chasmRight: 530,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 315,
+    startY: 290,
+    targetLeft: 12,
+    targetRight: -16,
+    tolerance: 4,
+    obstacles: [],
+    gearPlatforms: [
+      { hubX: 360, hubY: 290, orbitR: 55, radius: 28, speed: 1.1, phase: 0, x: 360, y: 290, prevX: 360, prevY: 290 },
+      { hubX: 600, hubY: 290, orbitR: 55, radius: 28, speed: -1.1, phase: Math.PI, x: 600, y: 290, prevX: 600, prevY: 290 },
+    ],
+  },
 };
 
 let sextantActivations = 0;
@@ -196,6 +219,8 @@ const collectibles = [
   { id: 'chronos-2', type: 'chronos', chamber: 5, x: 640, y: 290, collected: false, pulse: 1.9 },
   { id: 'eclipse-1', type: 'eclipse', chamber: 6, x: 480, y: 290, collected: false, pulse: 0.6 },
   { id: 'eclipse-2', type: 'eclipse', chamber: 6, x: 645, y: 290, collected: false, pulse: 2.3 },
+  { id: 'aurora-1', type: 'aurora', chamber: 7, x: 480, y: 290, collected: false, pulse: 0.9 },
+  { id: 'aurora-2', type: 'aurora', chamber: 7, x: 635, y: 290, collected: false, pulse: 2.4 },
 ];
 
 function loadProgress() {
@@ -229,6 +254,7 @@ function updateCounters() {
   const aether = collectibles.filter((c) => c.type === 'aether');
   const chronos = collectibles.filter((c) => c.type === 'chronos');
   const eclipse = collectibles.filter((c) => c.type === 'eclipse');
+  const aurora = collectibles.filter((c) => c.type === 'aurora');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -241,6 +267,8 @@ function updateCounters() {
   chronosTotalEl.textContent = chronos.length;
   eclipseCountEl.textContent = eclipse.filter((c) => c.collected).length;
   eclipseTotalEl.textContent = eclipse.length;
+  auroraCountEl.textContent = aurora.filter((c) => c.collected).length;
+  auroraTotalEl.textContent = aurora.length;
 }
 
 loadProgress();
@@ -277,6 +305,7 @@ function switchChamber(id) {
   btnChamber4.classList.toggle('active', id === 4);
   btnChamber5.classList.toggle('active', id === 5);
   btnChamber6.classList.toggle('active', id === 6);
+  btnChamber7.classList.toggle('active', id === 7);
   escapementHud.classList.toggle('hidden', id !== 3);
 }
 
@@ -286,6 +315,7 @@ btnChamber3.addEventListener('click', () => switchChamber(3));
 btnChamber4.addEventListener('click', () => switchChamber(4));
 btnChamber5.addEventListener('click', () => switchChamber(5));
 btnChamber6.addEventListener('click', () => switchChamber(6));
+btnChamber7.addEventListener('click', () => switchChamber(7));
 
 function setPallet(pallet) {
   escapement.activePallet = pallet;
@@ -474,6 +504,25 @@ function update(dt) {
     }
   }
 
+  // Interconnected Rotating Gear Platforms (Chamber 7)
+  if (CHAMBER.gearPlatforms) {
+    for (const gp of CHAMBER.gearPlatforms) {
+      gp.prevX = gp.x;
+      gp.prevY = gp.y;
+      const angle = clockTime * gp.speed + gp.phase;
+      gp.x = gp.hubX + Math.cos(angle) * gp.orbitR;
+      gp.y = gp.hubY + Math.sin(angle) * gp.orbitR;
+
+      const dist = Math.hypot(player.x - gp.x, player.y - gp.y);
+      if (dist <= gp.radius + player.radius * 0.5) {
+        const dx = gp.x - gp.prevX;
+        const dy = gp.y - gp.prevY;
+        if (isWalkable(player.x + dx, player.y)) player.x += dx;
+        if (isWalkable(player.x, player.y + dy)) player.y += dy;
+      }
+    }
+  }
+
   // Slipping Mainspring Coils (Chamber 5)
   if (CHAMBER.coils) {
     for (const coil of CHAMBER.coils) {
@@ -643,6 +692,21 @@ function drawChamber() {
         ctx.lineTo(x - 5 * conv.dir, cyMid + 7);
         ctx.stroke();
       }
+      ctx.restore();
+    }
+  }
+
+  // Interconnected Rotating Gear Platforms (Chamber 7)
+  if (CHAMBER.gearPlatforms) {
+    for (const gp of CHAMBER.gearPlatforms) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(128, 255, 219, 0.2)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(gp.hubX, gp.hubY, gp.orbitR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      drawGear(gp.x, gp.y, gp.radius, 10, clockTime * gp.speed * 2, '#80ffdb');
       ctx.restore();
     }
   }
@@ -818,6 +882,19 @@ function drawCollectibles() {
       ctx.fillStyle = '#101420';
       ctx.beginPath();
       ctx.arc(3, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (item.type === 'aurora') {
+      ctx.shadowColor = '#80ffdb';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#80ffdb';
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3 + clockTime;
+        const r = i % 2 === 0 ? 13 : 6;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
       ctx.fill();
     } else {
       ctx.shadowColor = '#ffd166';
