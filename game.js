@@ -38,6 +38,10 @@ const galaxyCountEl = document.getElementById('galaxy-count');
 const galaxyTotalEl = document.getElementById('galaxy-total');
 const eternityCountEl = document.getElementById('eternity-count');
 const eternityTotalEl = document.getElementById('eternity-total');
+const solsticeCountEl = document.getElementById('solstice-count');
+const solsticeTotalEl = document.getElementById('solstice-total');
+const zenithCountEl = document.getElementById('zenith-count');
+const zenithTotalEl = document.getElementById('zenith-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -65,6 +69,8 @@ const btnChamber15 = document.getElementById('btn-chamber-15');
 const btnChamber16 = document.getElementById('btn-chamber-16');
 const btnChamber17 = document.getElementById('btn-chamber-17');
 const btnChamber18 = document.getElementById('btn-chamber-18');
+const btnChamber19 = document.getElementById('btn-chamber-19');
+const btnChamber20 = document.getElementById('btn-chamber-20');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -439,6 +445,55 @@ const CHAMBERS = {
       { x: 305, y: 352, w: 350, h: 38, dir: -1, speed: 72 },
     ],
   },
+  19: {
+    name: 'Astral Nexus',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 420,
+    chasmRight: 540,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 310,
+    startY: 290,
+    targetLeft: 15,
+    targetRight: -15,
+    tolerance: 2,
+    obstacles: [
+      { baseX: 480, baseY: 290, dx: 30, dy: 95, speed: 2.5, phase: 0.7, radius: 15, x: 480, y: 290 },
+    ],
+    gearPlatforms: [
+      { hubX: 355, hubY: 290, orbitR: 50, radius: 28, speed: 1.3, phase: 0, x: 355, y: 290, prevX: 355, prevY: 290 },
+      { hubX: 605, hubY: 290, orbitR: 50, radius: 28, speed: -1.3, phase: Math.PI, x: 605, y: 290, prevX: 605, prevY: 290 },
+    ],
+  },
+  20: {
+    name: 'Grand Horology',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 420,
+    chasmRight: 540,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 310,
+    startY: 290,
+    targetLeft: 22,
+    targetRight: -22,
+    tolerance: 2,
+    obstacles: [
+      { baseX: 375, baseY: 290, dx: 0, dy: 95, speed: 2.6, phase: 0, radius: 15, x: 375, y: 290 },
+      { baseX: 585, baseY: 290, dx: 0, dy: 95, speed: 2.6, phase: Math.PI, radius: 15, x: 585, y: 290 },
+    ],
+    conveyors: [
+      { x: 305, y: 190, w: 350, h: 38, dir: 1, speed: 75 },
+      { x: 305, y: 352, w: 350, h: 38, dir: -1, speed: 75 },
+    ],
+    coils: [
+      { x: 350, y: 290, radius: 32, slipSpeed: 90 },
+      { x: 610, y: 290, radius: 32, slipSpeed: -90 },
+    ],
+  },
 };
 
 let timedLaneRemaining = 0;
@@ -517,6 +572,10 @@ const collectibles = [
   { id: 'galaxy-2', type: 'galaxy', chamber: 17, x: 635, y: 364, collected: false, pulse: 2.1 },
   { id: 'eternity-1', type: 'eternity', chamber: 18, x: 635, y: 209, collected: false, pulse: 0.7 },
   { id: 'eternity-2', type: 'eternity', chamber: 18, x: 635, y: 371, collected: false, pulse: 2.2 },
+  { id: 'solstice-1', type: 'solstice', chamber: 19, x: 480, y: 290, collected: false, pulse: 0.5 },
+  { id: 'solstice-2', type: 'solstice', chamber: 19, x: 645, y: 290, collected: false, pulse: 2.0 },
+  { id: 'zenith-1', type: 'zenith', chamber: 20, x: 635, y: 209, collected: false, pulse: 0.8 },
+  { id: 'zenith-2', type: 'zenith', chamber: 20, x: 635, y: 371, collected: false, pulse: 2.4 },
 ];
 
 function loadProgress() {
@@ -562,6 +621,8 @@ function updateCounters() {
   const stardust = collectibles.filter((c) => c.type === 'stardust');
   const galaxy = collectibles.filter((c) => c.type === 'galaxy');
   const eternity = collectibles.filter((c) => c.type === 'eternity');
+  const solstice = collectibles.filter((c) => c.type === 'solstice');
+  const zenith = collectibles.filter((c) => c.type === 'zenith');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -598,6 +659,10 @@ function updateCounters() {
   galaxyTotalEl.textContent = galaxy.length;
   eternityCountEl.textContent = eternity.filter((c) => c.collected).length;
   eternityTotalEl.textContent = eternity.length;
+  solsticeCountEl.textContent = solstice.filter((c) => c.collected).length;
+  solsticeTotalEl.textContent = solstice.length;
+  zenithCountEl.textContent = zenith.filter((c) => c.collected).length;
+  zenithTotalEl.textContent = zenith.length;
 }
 
 loadProgress();
@@ -646,6 +711,8 @@ function switchChamber(id) {
   btnChamber16.classList.toggle('active', id === 16);
   btnChamber17.classList.toggle('active', id === 17);
   btnChamber18.classList.toggle('active', id === 18);
+  btnChamber19.classList.toggle('active', id === 19);
+  btnChamber20.classList.toggle('active', id === 20);
   timedLaneRemaining = 0;
   dualPalletStep = 0;
   twinEscA = null;
@@ -674,6 +741,8 @@ btnChamber15.addEventListener('click', () => switchChamber(15));
 btnChamber16.addEventListener('click', () => switchChamber(16));
 btnChamber17.addEventListener('click', () => switchChamber(17));
 btnChamber18.addEventListener('click', () => switchChamber(18));
+btnChamber19.addEventListener('click', () => switchChamber(19));
+btnChamber20.addEventListener('click', () => switchChamber(20));
 
 function setTwinPallet(which, pallet) {
   if (which === 'A') {
@@ -818,6 +887,24 @@ function setPallet(pallet) {
       ctx.fillStyle = '#fff3b0';
       ctx.beginPath();
       ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (item.type === 'solstice') {
+      ctx.shadowColor = '#ff9f1c';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ff9f1c';
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (item.type === 'zenith') {
+      ctx.shadowColor = '#00f5d4';
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = '#00f5d4';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(12, 0);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-12, 0);
+      ctx.closePath();
       ctx.fill();
     } else {
       dualPalletStep = 0;
@@ -1575,6 +1662,24 @@ function drawCollectibles() {
       ctx.fillStyle = '#fff3b0';
       ctx.beginPath();
       ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (item.type === 'solstice') {
+      ctx.shadowColor = '#ff9f1c';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ff9f1c';
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (item.type === 'zenith') {
+      ctx.shadowColor = '#00f5d4';
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = '#00f5d4';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(12, 0);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-12, 0);
+      ctx.closePath();
       ctx.fill();
     } else {
       ctx.shadowColor = '#ffd166';

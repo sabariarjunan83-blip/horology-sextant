@@ -159,6 +159,18 @@ canvas {
   text-shadow: 0 0 10px #ffd166;
 }
 
+.solstice-icon {
+  color: #ff9f1c;
+  font-size: 16px;
+  text-shadow: 0 0 10px #ff9f1c;
+}
+
+.zenith-icon {
+  color: #00f5d4;
+  font-size: 16px;
+  text-shadow: 0 0 10px #00f5d4;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;
