@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horology Sextant — Phase 1</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas" width="960" height="640"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud-top">
+      <div class="hud-badge" id="nova-counter">
+        <span class="nova-icon">✦</span>
+        <span>NOVAS: <strong id="nova-count">0</strong> / <strong id="nova-total">3</strong></span>
+      </div>
+      <div class="hud-badge" id="lane-status">
+        <span class="status-dot" id="lane-dot"></span>
+        <span id="lane-text">SEA LANE: UNALIGNED</span>
+      </div>
+    </div>
+
+    <!-- Bottom Sextant Control Panel -->
+    <div id="sextant-hud">
+      <div class="mirror-control">
+        <label>Index Mirror (Left Nod) <span id="angle-left-val">0°</span></label>
+        <div class="control-row">
+          <button id="left-dec" title="Q">◀ Q</button>
+          <input type="range" id="slider-left" min="-60" max="60" value="-25" />
+          <button id="left-inc" title="E">E ▶</button>
+        </div>
+      </div>
+
+      <div class="sextant-center">
+        <div class="alignment-meter">
+          <div id="alignment-fill"></div>
+        </div>
+        <div id="alignment-label">ALIGN HORIZON MIRRORS</div>
+      </div>
+
+      <div class="mirror-control">
+        <label>Horizon Mirror (Right Nod) <span id="angle-right-val">0°</span></label>
+        <div class="control-row">
+          <button id="right-dec" title="Z">◀ Z</button>
+          <input type="range" id="slider-right" min="-60" max="60" value="30" />
+          <button id="right-inc" title="C">C ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls Hint -->
+    <div id="controls-hint">
+      Move: <strong>WASD / Arrows</strong> &nbsp;|&nbsp; Left Nod: <strong>Q / E</strong> &nbsp;|&nbsp; Right Nod: <strong>Z / C</strong>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
