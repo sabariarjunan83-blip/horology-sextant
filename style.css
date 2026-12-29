@@ -87,6 +87,12 @@ canvas {
   text-shadow: 0 0 8px #f72585;
 }
 
+.aurora-icon {
+  color: #80ffdb;
+  font-size: 17px;
+  text-shadow: 0 0 8px #80ffdb;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;
