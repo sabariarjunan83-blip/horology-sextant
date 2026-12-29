@@ -28,6 +28,8 @@ const crystalCountEl = document.getElementById('crystal-count');
 const crystalTotalEl = document.getElementById('crystal-total');
 const celestiaCountEl = document.getElementById('celestia-count');
 const celestiaTotalEl = document.getElementById('celestia-total');
+const infinityCountEl = document.getElementById('infinity-count');
+const infinityTotalEl = document.getElementById('infinity-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -50,6 +52,7 @@ const btnChamber10 = document.getElementById('btn-chamber-10');
 const btnChamber11 = document.getElementById('btn-chamber-11');
 const btnChamber12 = document.getElementById('btn-chamber-12');
 const btnChamber13 = document.getElementById('btn-chamber-13');
+const btnChamber14 = document.getElementById('btn-chamber-14');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -314,6 +317,27 @@ const CHAMBERS = {
       { x: 305, y: 342, w: 350, h: 38, dir: -1, speed: 68 },
     ],
   },
+  14: {
+    name: 'Narrow Passage',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 410,
+    chasmRight: 550,
+    laneTop: 272,
+    laneBottom: 308,
+    startX: 310,
+    startY: 290,
+    targetLeft: -15,
+    targetRight: 15,
+    tolerance: 2,
+    obstacles: [
+      { baseX: 430, baseY: 215, dx: 45, dy: 0, speed: 2.0, phase: 0, radius: 15, x: 430, y: 215 },
+      { baseX: 530, baseY: 365, dx: 45, dy: 0, speed: 2.0, phase: Math.PI, radius: 15, x: 530, y: 365 },
+      { baseX: 370, baseY: 290, dx: 0, dy: 85, speed: 2.4, phase: 0.8, radius: 14, x: 370, y: 290 },
+      { baseX: 590, baseY: 290, dx: 0, dy: 85, speed: 2.4, phase: 2.4, radius: 14, x: 590, y: 290 },
+    ],
+  },
 };
 
 let timedLaneRemaining = 0;
@@ -382,6 +406,8 @@ const collectibles = [
   { id: 'crystal-2', type: 'crystal', chamber: 12, x: 645, y: 290, collected: false, pulse: 2.2 },
   { id: 'celestia-1', type: 'celestia', chamber: 13, x: 635, y: 219, collected: false, pulse: 0.8 },
   { id: 'celestia-2', type: 'celestia', chamber: 13, x: 635, y: 361, collected: false, pulse: 2.3 },
+  { id: 'infinity-1', type: 'infinity', chamber: 14, x: 480, y: 290, collected: false, pulse: 0.6 },
+  { id: 'infinity-2', type: 'infinity', chamber: 14, x: 645, y: 290, collected: false, pulse: 2.1 },
 ];
 
 function loadProgress() {
@@ -422,6 +448,7 @@ function updateCounters() {
   const phoenix = collectibles.filter((c) => c.type === 'phoenix');
   const crystal = collectibles.filter((c) => c.type === 'crystal');
   const celestia = collectibles.filter((c) => c.type === 'celestia');
+  const infinity = collectibles.filter((c) => c.type === 'infinity');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -448,6 +475,8 @@ function updateCounters() {
   crystalTotalEl.textContent = crystal.length;
   celestiaCountEl.textContent = celestia.filter((c) => c.collected).length;
   celestiaTotalEl.textContent = celestia.length;
+  infinityCountEl.textContent = infinity.filter((c) => c.collected).length;
+  infinityTotalEl.textContent = infinity.length;
 }
 
 loadProgress();
@@ -491,6 +520,7 @@ function switchChamber(id) {
   btnChamber11.classList.toggle('active', id === 11);
   btnChamber12.classList.toggle('active', id === 12);
   btnChamber13.classList.toggle('active', id === 13);
+  btnChamber14.classList.toggle('active', id === 14);
   timedLaneRemaining = 0;
   dualPalletStep = 0;
   twinEscA = null;
@@ -514,6 +544,7 @@ btnChamber10.addEventListener('click', () => switchChamber(10));
 btnChamber11.addEventListener('click', () => switchChamber(11));
 btnChamber12.addEventListener('click', () => switchChamber(12));
 btnChamber13.addEventListener('click', () => switchChamber(13));
+btnChamber14.addEventListener('click', () => switchChamber(14));
 
 function setTwinPallet(which, pallet) {
   if (which === 'A') {
@@ -601,6 +632,17 @@ function setPallet(pallet) {
       }
       ctx.closePath();
       ctx.fill();
+    } else if (item.type === 'infinity') {
+      ctx.shadowColor = '#72efdd';
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = '#72efdd';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(-6, 0, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(6, 0, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
     } else {
       dualPalletStep = 0;
       escapementStatus.textContent = 'SEQUENCE RESET — PRESS ENTRY [1] FIRST';
@@ -1300,6 +1342,17 @@ function drawCollectibles() {
       }
       ctx.closePath();
       ctx.fill();
+    } else if (item.type === 'infinity') {
+      ctx.shadowColor = '#72efdd';
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = '#72efdd';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(-6, 0, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(6, 0, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
     } else {
       ctx.shadowColor = '#ffd166';
       ctx.shadowBlur = 16;

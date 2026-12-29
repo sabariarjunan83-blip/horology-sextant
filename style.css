@@ -129,6 +129,12 @@ canvas {
   text-shadow: 0 0 10px #ffd166;
 }
 
+.infinity-icon {
+  color: #72efdd;
+  font-size: 18px;
+  text-shadow: 0 0 10px #72efdd;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;
