@@ -153,6 +153,12 @@ canvas {
   text-shadow: 0 0 10px #b5179e;
 }
 
+.eternity-icon {
+  color: #ffd166;
+  font-size: 16px;
+  text-shadow: 0 0 10px #ffd166;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;

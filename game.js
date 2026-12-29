@@ -36,6 +36,8 @@ const stardustCountEl = document.getElementById('stardust-count');
 const stardustTotalEl = document.getElementById('stardust-total');
 const galaxyCountEl = document.getElementById('galaxy-count');
 const galaxyTotalEl = document.getElementById('galaxy-total');
+const eternityCountEl = document.getElementById('eternity-count');
+const eternityTotalEl = document.getElementById('eternity-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -62,6 +64,7 @@ const btnChamber14 = document.getElementById('btn-chamber-14');
 const btnChamber15 = document.getElementById('btn-chamber-15');
 const btnChamber16 = document.getElementById('btn-chamber-16');
 const btnChamber17 = document.getElementById('btn-chamber-17');
+const btnChamber18 = document.getElementById('btn-chamber-18');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -413,6 +416,29 @@ const CHAMBERS = {
       { x: 300, y: 343, w: 360, h: 42, dir: -1, speed: 75 },
     ],
   },
+  18: {
+    name: 'Eternity Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 420,
+    chasmRight: 540,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 310,
+    startY: 290,
+    targetLeft: 20,
+    targetRight: -20,
+    tolerance: 2,
+    obstacles: [
+      { baseX: 375, baseY: 290, dx: 0, dy: 95, speed: 2.3, phase: 0, radius: 15, x: 375, y: 290 },
+      { baseX: 585, baseY: 290, dx: 0, dy: 95, speed: 2.3, phase: Math.PI, radius: 15, x: 585, y: 290 },
+    ],
+    conveyors: [
+      { x: 305, y: 190, w: 350, h: 38, dir: 1, speed: 72 },
+      { x: 305, y: 352, w: 350, h: 38, dir: -1, speed: 72 },
+    ],
+  },
 };
 
 let timedLaneRemaining = 0;
@@ -489,6 +515,8 @@ const collectibles = [
   { id: 'stardust-2', type: 'stardust', chamber: 16, x: 645, y: 290, collected: false, pulse: 2.0 },
   { id: 'galaxy-1', type: 'galaxy', chamber: 17, x: 635, y: 216, collected: false, pulse: 0.5 },
   { id: 'galaxy-2', type: 'galaxy', chamber: 17, x: 635, y: 364, collected: false, pulse: 2.1 },
+  { id: 'eternity-1', type: 'eternity', chamber: 18, x: 635, y: 209, collected: false, pulse: 0.7 },
+  { id: 'eternity-2', type: 'eternity', chamber: 18, x: 635, y: 371, collected: false, pulse: 2.2 },
 ];
 
 function loadProgress() {
@@ -533,6 +561,7 @@ function updateCounters() {
   const phantom = collectibles.filter((c) => c.type === 'phantom');
   const stardust = collectibles.filter((c) => c.type === 'stardust');
   const galaxy = collectibles.filter((c) => c.type === 'galaxy');
+  const eternity = collectibles.filter((c) => c.type === 'eternity');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -567,6 +596,8 @@ function updateCounters() {
   stardustTotalEl.textContent = stardust.length;
   galaxyCountEl.textContent = galaxy.filter((c) => c.collected).length;
   galaxyTotalEl.textContent = galaxy.length;
+  eternityCountEl.textContent = eternity.filter((c) => c.collected).length;
+  eternityTotalEl.textContent = eternity.length;
 }
 
 loadProgress();
@@ -614,6 +645,7 @@ function switchChamber(id) {
   btnChamber15.classList.toggle('active', id === 15);
   btnChamber16.classList.toggle('active', id === 16);
   btnChamber17.classList.toggle('active', id === 17);
+  btnChamber18.classList.toggle('active', id === 18);
   timedLaneRemaining = 0;
   dualPalletStep = 0;
   twinEscA = null;
@@ -641,6 +673,7 @@ btnChamber14.addEventListener('click', () => switchChamber(14));
 btnChamber15.addEventListener('click', () => switchChamber(15));
 btnChamber16.addEventListener('click', () => switchChamber(16));
 btnChamber17.addEventListener('click', () => switchChamber(17));
+btnChamber18.addEventListener('click', () => switchChamber(18));
 
 function setTwinPallet(which, pallet) {
   if (which === 'A') {
@@ -774,6 +807,18 @@ function setPallet(pallet) {
       ctx.beginPath();
       ctx.ellipse(0, 0, 15, 5, clockTime * 1.5, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (item.type === 'eternity') {
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 20;
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fff3b0';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       dualPalletStep = 0;
       escapementStatus.textContent = 'SEQUENCE RESET — PRESS ENTRY [1] FIRST';
@@ -1519,6 +1564,18 @@ function drawCollectibles() {
       ctx.beginPath();
       ctx.ellipse(0, 0, 15, 5, clockTime * 1.5, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (item.type === 'eternity') {
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 20;
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fff3b0';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       ctx.shadowColor = '#ffd166';
       ctx.shadowBlur = 16;
