@@ -18,6 +18,8 @@ const auroraCountEl = document.getElementById('aurora-count');
 const auroraTotalEl = document.getElementById('aurora-total');
 const nebulaCountEl = document.getElementById('nebula-count');
 const nebulaTotalEl = document.getElementById('nebula-total');
+const orionCountEl = document.getElementById('orion-count');
+const orionTotalEl = document.getElementById('orion-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -35,6 +37,7 @@ const btnChamber5 = document.getElementById('btn-chamber-5');
 const btnChamber6 = document.getElementById('btn-chamber-6');
 const btnChamber7 = document.getElementById('btn-chamber-7');
 const btnChamber8 = document.getElementById('btn-chamber-8');
+const btnChamber9 = document.getElementById('btn-chamber-9');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -197,9 +200,26 @@ const CHAMBERS = {
       { baseX: 585, baseY: 290, dx: 0, dy: 105, speed: 2.2, phase: 3.1, radius: 16, x: 585, y: 290 },
     ],
   },
+  9: {
+    name: 'Dual Pallet Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 425,
+    chasmRight: 535,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 315,
+    startY: 290,
+    targetLeft: 16,
+    targetRight: -14,
+    tolerance: 3,
+    obstacles: [],
+  },
 };
 
 let timedLaneRemaining = 0;
+let dualPalletStep = 0; // 0: need Entry, 1: need Exit, 2: primed
 
 let sextantActivations = 0;
 
@@ -249,6 +269,8 @@ const collectibles = [
   { id: 'aurora-2', type: 'aurora', chamber: 7, x: 635, y: 290, collected: false, pulse: 2.4 },
   { id: 'nebula-1', type: 'nebula', chamber: 8, x: 480, y: 290, collected: false, pulse: 0.5 },
   { id: 'nebula-2', type: 'nebula', chamber: 8, x: 640, y: 290, collected: false, pulse: 2.0 },
+  { id: 'orion-1', type: 'orion', chamber: 9, x: 480, y: 290, collected: false, pulse: 0.7 },
+  { id: 'orion-2', type: 'orion', chamber: 9, x: 640, y: 290, collected: false, pulse: 2.2 },
 ];
 
 function loadProgress() {
@@ -284,6 +306,7 @@ function updateCounters() {
   const eclipse = collectibles.filter((c) => c.type === 'eclipse');
   const aurora = collectibles.filter((c) => c.type === 'aurora');
   const nebula = collectibles.filter((c) => c.type === 'nebula');
+  const orion = collectibles.filter((c) => c.type === 'orion');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -300,6 +323,8 @@ function updateCounters() {
   auroraTotalEl.textContent = aurora.length;
   nebulaCountEl.textContent = nebula.filter((c) => c.collected).length;
   nebulaTotalEl.textContent = nebula.length;
+  orionCountEl.textContent = orion.filter((c) => c.collected).length;
+  orionTotalEl.textContent = orion.length;
 }
 
 loadProgress();
@@ -338,8 +363,10 @@ function switchChamber(id) {
   btnChamber6.classList.toggle('active', id === 6);
   btnChamber7.classList.toggle('active', id === 7);
   btnChamber8.classList.toggle('active', id === 8);
+  btnChamber9.classList.toggle('active', id === 9);
   timedLaneRemaining = 0;
-  escapementHud.classList.toggle('hidden', id !== 3);
+  dualPalletStep = 0;
+  escapementHud.classList.toggle('hidden', id !== 3 && id !== 9);
 }
 
 btnChamber1.addEventListener('click', () => switchChamber(1));
@@ -350,12 +377,32 @@ btnChamber5.addEventListener('click', () => switchChamber(5));
 btnChamber6.addEventListener('click', () => switchChamber(6));
 btnChamber7.addEventListener('click', () => switchChamber(7));
 btnChamber8.addEventListener('click', () => switchChamber(8));
+btnChamber9.addEventListener('click', () => switchChamber(9));
 
 function setPallet(pallet) {
   escapement.activePallet = pallet;
-  escapement.routeUnlocked = pallet === 'exit';
   btnPalletEntry.classList.toggle('active', pallet === 'entry');
   btnPalletExit.classList.toggle('active', pallet === 'exit');
+
+  if (currentChamberId === 9) {
+    if (pallet === 'entry') {
+      dualPalletStep = 1;
+      escapementStatus.textContent = 'STEP 1/2: ENTRY ENGAGED — NOW PRESS EXIT [2]';
+      escapementStatus.style.color = '#ffd166';
+    } else if (pallet === 'exit' && dualPalletStep >= 1) {
+      dualPalletStep = 2;
+      escapementStatus.textContent = 'DUAL PALLET PRIMED — ALIGN MIRRORS TO UNLOCK';
+      escapementStatus.style.color = '#2ec4b6';
+      spawnParticles(CHAMBER.cx, CHAMBER.cy, '#ffd166', 20);
+    } else {
+      dualPalletStep = 0;
+      escapementStatus.textContent = 'SEQUENCE RESET — PRESS ENTRY [1] FIRST';
+      escapementStatus.style.color = '#e63946';
+    }
+    return;
+  }
+
+  escapement.routeUnlocked = pallet === 'exit';
   if (escapement.routeUnlocked) {
     escapementStatus.textContent = 'EXIT PALLET ENGAGED — ROUTE UNLOCKED';
     escapementStatus.style.color = '#2ec4b6';
@@ -369,7 +416,7 @@ function setPallet(pallet) {
 btnPalletEntry.addEventListener('click', () => setPallet('entry'));
 btnPalletExit.addEventListener('click', () => setPallet('exit'));
 window.addEventListener('keydown', (e) => {
-  if (currentChamberId === 3) {
+  if (currentChamberId === 3 || currentChamberId === 9) {
     if (e.key === '1') setPallet('entry');
     if (e.key === '2') setPallet('exit');
   }
@@ -422,6 +469,7 @@ function spawnParticles(x, y, color, count = 18) {
 
 function isRouteOpen() {
   if (currentChamberId === 3) return escapement.routeUnlocked;
+  if (currentChamberId === 9) return dualPalletStep === 2 && sextant.aligned;
   if (CHAMBER.timedDuration) return timedLaneRemaining > 0;
   return sextant.aligned;
 }
@@ -953,6 +1001,19 @@ function drawCollectibles() {
       ctx.beginPath();
       ctx.ellipse(0, 0, 15, 6, clockTime * 2, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (item.type === 'orion') {
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        const r = i % 2 === 0 ? 13 : 5;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
     } else {
       ctx.shadowColor = '#ffd166';
       ctx.shadowBlur = 16;
