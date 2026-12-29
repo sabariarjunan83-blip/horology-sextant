@@ -183,6 +183,12 @@ canvas {
   text-shadow: 0 0 10px #ffb703;
 }
 
+.mirage-icon {
+  color: #64dfdf;
+  font-size: 16px;
+  text-shadow: 0 0 10px #64dfdf;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;
