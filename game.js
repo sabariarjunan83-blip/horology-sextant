@@ -325,6 +325,8 @@ const player = {
   radius: 13,
   speed: 210,
   hitFlash: 0,
+  facingX: 1,
+  facingY: 0,
 };
 
 // Collectibles (persisted via localStorage)
@@ -745,6 +747,8 @@ function update(dt) {
     const len = Math.hypot(mx, my);
     mx /= len;
     my /= len;
+    player.facingX = mx;
+    player.facingY = my;
 
     const nextX = player.x + mx * player.speed * dt;
     const nextY = player.y + my * player.speed * dt;
@@ -1014,9 +1018,10 @@ function drawChamber() {
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Hour Ticks
+  // Hour Ticks & Roman Numerals (2D Watch Face)
+  const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6;
+    const a = (i * Math.PI) / 6 - Math.PI / 2;
     const x1 = cx + Math.cos(a) * (radius - 14);
     const y1 = cy + Math.sin(a) * (radius - 14);
     const x2 = cx + Math.cos(a) * (radius - 4);
@@ -1027,7 +1032,21 @@ function drawChamber() {
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
+
+    const rx = cx + Math.cos(a) * (radius - 26);
+    const ry = cy + Math.sin(a) * (radius - 26);
+    ctx.fillStyle = i + 1 === currentChamberId ? '#ffd166' : 'rgba(212, 163, 89, 0.55)';
+    ctx.font = i + 1 === currentChamberId ? 'bold 12px Georgia, serif' : '10px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(romans[i], rx, ry);
   }
+
+  // Chamber Level Title on Watch Face
+  ctx.fillStyle = 'rgba(232, 220, 196, 0.7)';
+  ctx.font = '600 12px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText(`LEVEL ${currentChamberId}: ${CHAMBER.name.toUpperCase()}`, cx, cy - radius + 44);
 }
 
 function drawSextantMirrors() {
@@ -1249,6 +1268,16 @@ function drawPlayer() {
   ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+
+  // Player Face (directional eyes)
+  const lookX = player.facingX * 3.5;
+  const lookY = player.facingY * 3.5;
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = player.hitFlash > 0 ? '#e63946' : '#101420';
+  ctx.beginPath();
+  ctx.arc(lookX - 3.5, lookY - 1, 2, 0, Math.PI * 2);
+  ctx.arc(lookX + 3.5, lookY - 1, 2, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
