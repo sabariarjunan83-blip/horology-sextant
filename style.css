@@ -93,6 +93,12 @@ canvas {
   text-shadow: 0 0 8px #80ffdb;
 }
 
+.nebula-icon {
+  color: #ff6b6b;
+  font-size: 17px;
+  text-shadow: 0 0 8px #ff6b6b;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;
