@@ -20,6 +20,8 @@ const nebulaCountEl = document.getElementById('nebula-count');
 const nebulaTotalEl = document.getElementById('nebula-total');
 const orionCountEl = document.getElementById('orion-count');
 const orionTotalEl = document.getElementById('orion-total');
+const dracoCountEl = document.getElementById('draco-count');
+const dracoTotalEl = document.getElementById('draco-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -38,6 +40,7 @@ const btnChamber6 = document.getElementById('btn-chamber-6');
 const btnChamber7 = document.getElementById('btn-chamber-7');
 const btnChamber8 = document.getElementById('btn-chamber-8');
 const btnChamber9 = document.getElementById('btn-chamber-9');
+const btnChamber10 = document.getElementById('btn-chamber-10');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -216,6 +219,28 @@ const CHAMBERS = {
     tolerance: 3,
     obstacles: [],
   },
+  10: {
+    name: 'Conveyor Maze Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 435,
+    chasmRight: 525,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 315,
+    startY: 290,
+    targetLeft: 20,
+    targetRight: -15,
+    tolerance: 4,
+    obstacles: [],
+    conveyors: [
+      { x: 300, y: 175, w: 360, h: 36, dir: 1, speed: 70 },
+      { x: 300, y: 225, w: 120, h: 36, dir: -1, speed: 60 },
+      { x: 540, y: 225, w: 120, h: 36, dir: 1, speed: 60 },
+      { x: 300, y: 365, w: 360, h: 36, dir: -1, speed: 70 },
+    ],
+  },
 };
 
 let timedLaneRemaining = 0;
@@ -271,6 +296,8 @@ const collectibles = [
   { id: 'nebula-2', type: 'nebula', chamber: 8, x: 640, y: 290, collected: false, pulse: 2.0 },
   { id: 'orion-1', type: 'orion', chamber: 9, x: 480, y: 290, collected: false, pulse: 0.7 },
   { id: 'orion-2', type: 'orion', chamber: 9, x: 640, y: 290, collected: false, pulse: 2.2 },
+  { id: 'draco-1', type: 'draco', chamber: 10, x: 630, y: 193, collected: false, pulse: 0.6 },
+  { id: 'draco-2', type: 'draco', chamber: 10, x: 630, y: 383, collected: false, pulse: 2.1 },
 ];
 
 function loadProgress() {
@@ -307,6 +334,7 @@ function updateCounters() {
   const aurora = collectibles.filter((c) => c.type === 'aurora');
   const nebula = collectibles.filter((c) => c.type === 'nebula');
   const orion = collectibles.filter((c) => c.type === 'orion');
+  const draco = collectibles.filter((c) => c.type === 'draco');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -325,6 +353,8 @@ function updateCounters() {
   nebulaTotalEl.textContent = nebula.length;
   orionCountEl.textContent = orion.filter((c) => c.collected).length;
   orionTotalEl.textContent = orion.length;
+  dracoCountEl.textContent = draco.filter((c) => c.collected).length;
+  dracoTotalEl.textContent = draco.length;
 }
 
 loadProgress();
@@ -364,6 +394,7 @@ function switchChamber(id) {
   btnChamber7.classList.toggle('active', id === 7);
   btnChamber8.classList.toggle('active', id === 8);
   btnChamber9.classList.toggle('active', id === 9);
+  btnChamber10.classList.toggle('active', id === 10);
   timedLaneRemaining = 0;
   dualPalletStep = 0;
   escapementHud.classList.toggle('hidden', id !== 3 && id !== 9);
@@ -378,6 +409,7 @@ btnChamber6.addEventListener('click', () => switchChamber(6));
 btnChamber7.addEventListener('click', () => switchChamber(7));
 btnChamber8.addEventListener('click', () => switchChamber(8));
 btnChamber9.addEventListener('click', () => switchChamber(9));
+btnChamber10.addEventListener('click', () => switchChamber(10));
 
 function setPallet(pallet) {
   escapement.activePallet = pallet;
@@ -394,6 +426,18 @@ function setPallet(pallet) {
       escapementStatus.textContent = 'DUAL PALLET PRIMED — ALIGN MIRRORS TO UNLOCK';
       escapementStatus.style.color = '#2ec4b6';
       spawnParticles(CHAMBER.cx, CHAMBER.cy, '#ffd166', 20);
+    } else if (item.type === 'draco') {
+      ctx.shadowColor = '#52b788';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#52b788';
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(11, -3);
+      ctx.lineTo(7, 12);
+      ctx.lineTo(-7, 12);
+      ctx.lineTo(-11, -3);
+      ctx.closePath();
+      ctx.fill();
     } else {
       dualPalletStep = 0;
       escapementStatus.textContent = 'SEQUENCE RESET — PRESS ENTRY [1] FIRST';
@@ -531,9 +575,13 @@ function update(dt) {
     }
     sextantActivations++;
     activationCountEl.textContent = sextantActivations;
-    if (sextantActivations % 3 === 0 && CHAMBERS[4].conveyors) {
-      for (const conv of CHAMBERS[4].conveyors) {
-        conv.dir *= -1;
+    if (sextantActivations % 3 === 0) {
+      for (const key of Object.keys(CHAMBERS)) {
+        if (CHAMBERS[key].conveyors) {
+          for (const conv of CHAMBERS[key].conveyors) {
+            conv.dir *= -1;
+          }
+        }
       }
       spawnParticles(CHAMBER.cx, CHAMBER.cy, '#c77dff', 28);
     }
@@ -1012,6 +1060,18 @@ function drawCollectibles() {
         if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
         else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
       }
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'draco') {
+      ctx.shadowColor = '#52b788';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#52b788';
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(11, -3);
+      ctx.lineTo(7, 12);
+      ctx.lineTo(-7, 12);
+      ctx.lineTo(-11, -3);
       ctx.closePath();
       ctx.fill();
     } else {
