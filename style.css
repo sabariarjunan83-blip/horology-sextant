@@ -117,6 +117,12 @@ canvas {
   text-shadow: 0 0 8px #ff5400;
 }
 
+.crystal-icon {
+  color: #90e0ef;
+  font-size: 15px;
+  text-shadow: 0 0 8px #90e0ef;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;

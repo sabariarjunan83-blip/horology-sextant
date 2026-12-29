@@ -24,6 +24,8 @@ const dracoCountEl = document.getElementById('draco-count');
 const dracoTotalEl = document.getElementById('draco-total');
 const phoenixCountEl = document.getElementById('phoenix-count');
 const phoenixTotalEl = document.getElementById('phoenix-total');
+const crystalCountEl = document.getElementById('crystal-count');
+const crystalTotalEl = document.getElementById('crystal-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -44,6 +46,7 @@ const btnChamber8 = document.getElementById('btn-chamber-8');
 const btnChamber9 = document.getElementById('btn-chamber-9');
 const btnChamber10 = document.getElementById('btn-chamber-10');
 const btnChamber11 = document.getElementById('btn-chamber-11');
+const btnChamber12 = document.getElementById('btn-chamber-12');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -262,6 +265,32 @@ const CHAMBERS = {
     tolerance: 4,
     obstacles: [],
   },
+  12: {
+    name: 'Spring Labyrinth',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 425,
+    chasmRight: 535,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 310,
+    startY: 290,
+    targetLeft: 18,
+    targetRight: -18,
+    tolerance: 3,
+    obstacles: [
+      { baseX: 375, baseY: 290, dx: 0, dy: 95, speed: 2.3, phase: 0, radius: 15, x: 375, y: 290 },
+      { baseX: 480, baseY: 290, dx: 25, dy: 95, speed: 2.5, phase: 1.4, radius: 15, x: 480, y: 290 },
+      { baseX: 585, baseY: 290, dx: 0, dy: 95, speed: 2.3, phase: 2.8, radius: 15, x: 585, y: 290 },
+    ],
+    coils: [
+      { x: 355, y: 205, radius: 34, slipSpeed: 90 },
+      { x: 355, y: 375, radius: 34, slipSpeed: -90 },
+      { x: 605, y: 205, radius: 34, slipSpeed: -90 },
+      { x: 605, y: 375, radius: 34, slipSpeed: 90 },
+    ],
+  },
 };
 
 let timedLaneRemaining = 0;
@@ -323,6 +352,8 @@ const collectibles = [
   { id: 'draco-2', type: 'draco', chamber: 10, x: 630, y: 383, collected: false, pulse: 2.1 },
   { id: 'phoenix-1', type: 'phoenix', chamber: 11, x: 480, y: 290, collected: false, pulse: 0.5 },
   { id: 'phoenix-2', type: 'phoenix', chamber: 11, x: 640, y: 290, collected: false, pulse: 2.0 },
+  { id: 'crystal-1', type: 'crystal', chamber: 12, x: 480, y: 290, collected: false, pulse: 0.7 },
+  { id: 'crystal-2', type: 'crystal', chamber: 12, x: 645, y: 290, collected: false, pulse: 2.2 },
 ];
 
 function loadProgress() {
@@ -361,6 +392,7 @@ function updateCounters() {
   const orion = collectibles.filter((c) => c.type === 'orion');
   const draco = collectibles.filter((c) => c.type === 'draco');
   const phoenix = collectibles.filter((c) => c.type === 'phoenix');
+  const crystal = collectibles.filter((c) => c.type === 'crystal');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -383,6 +415,8 @@ function updateCounters() {
   dracoTotalEl.textContent = draco.length;
   phoenixCountEl.textContent = phoenix.filter((c) => c.collected).length;
   phoenixTotalEl.textContent = phoenix.length;
+  crystalCountEl.textContent = crystal.filter((c) => c.collected).length;
+  crystalTotalEl.textContent = crystal.length;
 }
 
 loadProgress();
@@ -424,6 +458,7 @@ function switchChamber(id) {
   btnChamber9.classList.toggle('active', id === 9);
   btnChamber10.classList.toggle('active', id === 10);
   btnChamber11.classList.toggle('active', id === 11);
+  btnChamber12.classList.toggle('active', id === 12);
   timedLaneRemaining = 0;
   dualPalletStep = 0;
   twinEscA = null;
@@ -444,6 +479,7 @@ btnChamber8.addEventListener('click', () => switchChamber(8));
 btnChamber9.addEventListener('click', () => switchChamber(9));
 btnChamber10.addEventListener('click', () => switchChamber(10));
 btnChamber11.addEventListener('click', () => switchChamber(11));
+btnChamber12.addEventListener('click', () => switchChamber(12));
 
 function setTwinPallet(which, pallet) {
   if (which === 'A') {
@@ -505,6 +541,17 @@ function setPallet(pallet) {
       ctx.lineTo(10, 4);
       ctx.lineTo(0, 12);
       ctx.lineTo(-10, 4);
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'crystal') {
+      ctx.shadowColor = '#90e0ef';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#90e0ef';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(9, 0);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-9, 0);
       ctx.closePath();
       ctx.fill();
     } else {
@@ -1159,6 +1206,17 @@ function drawCollectibles() {
       ctx.lineTo(10, 4);
       ctx.lineTo(0, 12);
       ctx.lineTo(-10, 4);
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'crystal') {
+      ctx.shadowColor = '#90e0ef';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#90e0ef';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(9, 0);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-9, 0);
       ctx.closePath();
       ctx.fill();
     } else {
