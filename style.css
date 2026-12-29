@@ -141,6 +141,12 @@ canvas {
   text-shadow: 0 0 10px #e0aaff;
 }
 
+.stardust-icon {
+  color: #ffe66d;
+  font-size: 15px;
+  text-shadow: 0 0 10px #ffe66d;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;

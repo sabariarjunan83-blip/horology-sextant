@@ -32,6 +32,8 @@ const infinityCountEl = document.getElementById('infinity-count');
 const infinityTotalEl = document.getElementById('infinity-total');
 const phantomCountEl = document.getElementById('phantom-count');
 const phantomTotalEl = document.getElementById('phantom-total');
+const stardustCountEl = document.getElementById('stardust-count');
+const stardustTotalEl = document.getElementById('stardust-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -56,6 +58,7 @@ const btnChamber12 = document.getElementById('btn-chamber-12');
 const btnChamber13 = document.getElementById('btn-chamber-13');
 const btnChamber14 = document.getElementById('btn-chamber-14');
 const btnChamber15 = document.getElementById('btn-chamber-15');
+const btnChamber16 = document.getElementById('btn-chamber-16');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -361,6 +364,32 @@ const CHAMBERS = {
       { hubX: 605, hubY: 290, orbitR: 50, radius: 28, speed: -1.2, phase: Math.PI, x: 605, y: 290, prevX: 605, prevY: 290 },
     ],
   },
+  16: {
+    name: 'Stardust Labyrinth',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 425,
+    chasmRight: 535,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 310,
+    startY: 290,
+    targetLeft: 16,
+    targetRight: -16,
+    tolerance: 3,
+    obstacles: [
+      { baseX: 375, baseY: 290, dx: 0, dy: 95, speed: 2.5, phase: 0, radius: 15, x: 375, y: 290 },
+      { baseX: 480, baseY: 290, dx: 25, dy: 95, speed: 2.7, phase: 1.5, radius: 15, x: 480, y: 290 },
+      { baseX: 585, baseY: 290, dx: 0, dy: 95, speed: 2.5, phase: 3.0, radius: 15, x: 585, y: 290 },
+    ],
+    coils: [
+      { x: 350, y: 200, radius: 34, slipSpeed: 95 },
+      { x: 350, y: 380, radius: 34, slipSpeed: -95 },
+      { x: 610, y: 200, radius: 34, slipSpeed: -95 },
+      { x: 610, y: 380, radius: 34, slipSpeed: 95 },
+    ],
+  },
 };
 
 let timedLaneRemaining = 0;
@@ -433,6 +462,8 @@ const collectibles = [
   { id: 'infinity-2', type: 'infinity', chamber: 14, x: 645, y: 290, collected: false, pulse: 2.1 },
   { id: 'phantom-1', type: 'phantom', chamber: 15, x: 480, y: 290, collected: false, pulse: 0.7 },
   { id: 'phantom-2', type: 'phantom', chamber: 15, x: 645, y: 290, collected: false, pulse: 2.2 },
+  { id: 'stardust-1', type: 'stardust', chamber: 16, x: 480, y: 290, collected: false, pulse: 0.6 },
+  { id: 'stardust-2', type: 'stardust', chamber: 16, x: 645, y: 290, collected: false, pulse: 2.0 },
 ];
 
 function loadProgress() {
@@ -475,6 +506,7 @@ function updateCounters() {
   const celestia = collectibles.filter((c) => c.type === 'celestia');
   const infinity = collectibles.filter((c) => c.type === 'infinity');
   const phantom = collectibles.filter((c) => c.type === 'phantom');
+  const stardust = collectibles.filter((c) => c.type === 'stardust');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -505,6 +537,8 @@ function updateCounters() {
   infinityTotalEl.textContent = infinity.length;
   phantomCountEl.textContent = phantom.filter((c) => c.collected).length;
   phantomTotalEl.textContent = phantom.length;
+  stardustCountEl.textContent = stardust.filter((c) => c.collected).length;
+  stardustTotalEl.textContent = stardust.length;
 }
 
 loadProgress();
@@ -550,12 +584,13 @@ function switchChamber(id) {
   btnChamber13.classList.toggle('active', id === 13);
   btnChamber14.classList.toggle('active', id === 14);
   btnChamber15.classList.toggle('active', id === 15);
+  btnChamber16.classList.toggle('active', id === 16);
   timedLaneRemaining = 0;
   dualPalletStep = 0;
   twinEscA = null;
   twinEscB = null;
   tripleTrialCount = 0;
-  escapementHud.classList.toggle('hidden', id !== 3 && id !== 9 && id !== 11);
+  escapementHud.classList.toggle('hidden', id !== 3 && id !== 9 && id !== 11 && id !== 16);
   btnPalletBEntry.classList.toggle('hidden', id !== 11);
   btnPalletBExit.classList.toggle('hidden', id !== 11);
 }
@@ -575,6 +610,7 @@ btnChamber12.addEventListener('click', () => switchChamber(12));
 btnChamber13.addEventListener('click', () => switchChamber(13));
 btnChamber14.addEventListener('click', () => switchChamber(14));
 btnChamber15.addEventListener('click', () => switchChamber(15));
+btnChamber16.addEventListener('click', () => switchChamber(16));
 
 function setTwinPallet(which, pallet) {
   if (which === 'A') {
@@ -605,7 +641,7 @@ function setPallet(pallet) {
   btnPalletEntry.classList.toggle('active', pallet === 'entry');
   btnPalletExit.classList.toggle('active', pallet === 'exit');
 
-  if (currentChamberId === 9) {
+  if (currentChamberId === 9 || currentChamberId === 16) {
     if (pallet === 'entry') {
       dualPalletStep = 1;
       escapementStatus.textContent = 'STEP 1/2: ENTRY ENGAGED — NOW PRESS EXIT [2]';
@@ -686,6 +722,16 @@ function setPallet(pallet) {
       ctx.lineTo(-10, 10);
       ctx.closePath();
       ctx.fill();
+    } else if (item.type === 'stardust') {
+      ctx.shadowColor = '#ffe66d';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ffe66d';
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + clockTime * 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * 6, Math.sin(a) * 6, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else {
       dualPalletStep = 0;
       escapementStatus.textContent = 'SEQUENCE RESET — PRESS ENTRY [1] FIRST';
@@ -710,7 +756,7 @@ btnPalletExit.addEventListener('click', () => setPallet('exit'));
 btnPalletBEntry.addEventListener('click', () => setTwinPallet('B', 'entry'));
 btnPalletBExit.addEventListener('click', () => setTwinPallet('B', 'exit'));
 window.addEventListener('keydown', (e) => {
-  if (currentChamberId === 3 || currentChamberId === 9 || currentChamberId === 11) {
+  if (currentChamberId === 3 || currentChamberId === 9 || currentChamberId === 11 || currentChamberId === 16) {
     if (e.key === '1') setPallet('entry');
     if (e.key === '2') setPallet('exit');
   }
@@ -767,7 +813,7 @@ function spawnParticles(x, y, color, count = 18) {
 
 function isRouteOpen() {
   if (currentChamberId === 3) return escapement.routeUnlocked;
-  if (currentChamberId === 9) return dualPalletStep === 2 && sextant.aligned;
+  if (currentChamberId === 9 || currentChamberId === 16) return dualPalletStep === 2 && sextant.aligned;
   if (currentChamberId === 11) return twinEscA === 'exit' && twinEscB === 'exit';
   if (currentChamberId === 13) return tripleTrialCount >= 3;
   if (CHAMBER.timedDuration) return timedLaneRemaining > 0;
@@ -1409,6 +1455,16 @@ function drawCollectibles() {
       ctx.lineTo(-10, 10);
       ctx.closePath();
       ctx.fill();
+    } else if (item.type === 'stardust') {
+      ctx.shadowColor = '#ffe66d';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ffe66d';
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + clockTime * 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * 6, Math.sin(a) * 6, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else {
       ctx.shadowColor = '#ffd166';
       ctx.shadowBlur = 16;
