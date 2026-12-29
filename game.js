@@ -16,6 +16,8 @@ const eclipseCountEl = document.getElementById('eclipse-count');
 const eclipseTotalEl = document.getElementById('eclipse-total');
 const auroraCountEl = document.getElementById('aurora-count');
 const auroraTotalEl = document.getElementById('aurora-total');
+const nebulaCountEl = document.getElementById('nebula-count');
+const nebulaTotalEl = document.getElementById('nebula-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -32,6 +34,7 @@ const btnChamber4 = document.getElementById('btn-chamber-4');
 const btnChamber5 = document.getElementById('btn-chamber-5');
 const btnChamber6 = document.getElementById('btn-chamber-6');
 const btnChamber7 = document.getElementById('btn-chamber-7');
+const btnChamber8 = document.getElementById('btn-chamber-8');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -173,7 +176,30 @@ const CHAMBERS = {
       { hubX: 600, hubY: 290, orbitR: 55, radius: 28, speed: -1.1, phase: Math.PI, x: 600, y: 290, prevX: 600, prevY: 290 },
     ],
   },
+  8: {
+    name: 'Dynamic Shoals Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 420,
+    chasmRight: 540,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 315,
+    startY: 290,
+    targetLeft: -10,
+    targetRight: 20,
+    tolerance: 4,
+    timedDuration: 6.0,
+    obstacles: [
+      { baseX: 375, baseY: 290, dx: 0, dy: 105, speed: 2.2, phase: 0, radius: 16, x: 375, y: 290 },
+      { baseX: 480, baseY: 290, dx: 35, dy: 95, speed: 2.6, phase: 1.5, radius: 17, x: 480, y: 290 },
+      { baseX: 585, baseY: 290, dx: 0, dy: 105, speed: 2.2, phase: 3.1, radius: 16, x: 585, y: 290 },
+    ],
+  },
 };
+
+let timedLaneRemaining = 0;
 
 let sextantActivations = 0;
 
@@ -221,6 +247,8 @@ const collectibles = [
   { id: 'eclipse-2', type: 'eclipse', chamber: 6, x: 645, y: 290, collected: false, pulse: 2.3 },
   { id: 'aurora-1', type: 'aurora', chamber: 7, x: 480, y: 290, collected: false, pulse: 0.9 },
   { id: 'aurora-2', type: 'aurora', chamber: 7, x: 635, y: 290, collected: false, pulse: 2.4 },
+  { id: 'nebula-1', type: 'nebula', chamber: 8, x: 480, y: 290, collected: false, pulse: 0.5 },
+  { id: 'nebula-2', type: 'nebula', chamber: 8, x: 640, y: 290, collected: false, pulse: 2.0 },
 ];
 
 function loadProgress() {
@@ -255,6 +283,7 @@ function updateCounters() {
   const chronos = collectibles.filter((c) => c.type === 'chronos');
   const eclipse = collectibles.filter((c) => c.type === 'eclipse');
   const aurora = collectibles.filter((c) => c.type === 'aurora');
+  const nebula = collectibles.filter((c) => c.type === 'nebula');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -269,6 +298,8 @@ function updateCounters() {
   eclipseTotalEl.textContent = eclipse.length;
   auroraCountEl.textContent = aurora.filter((c) => c.collected).length;
   auroraTotalEl.textContent = aurora.length;
+  nebulaCountEl.textContent = nebula.filter((c) => c.collected).length;
+  nebulaTotalEl.textContent = nebula.length;
 }
 
 loadProgress();
@@ -306,6 +337,8 @@ function switchChamber(id) {
   btnChamber5.classList.toggle('active', id === 5);
   btnChamber6.classList.toggle('active', id === 6);
   btnChamber7.classList.toggle('active', id === 7);
+  btnChamber8.classList.toggle('active', id === 8);
+  timedLaneRemaining = 0;
   escapementHud.classList.toggle('hidden', id !== 3);
 }
 
@@ -316,6 +349,7 @@ btnChamber4.addEventListener('click', () => switchChamber(4));
 btnChamber5.addEventListener('click', () => switchChamber(5));
 btnChamber6.addEventListener('click', () => switchChamber(6));
 btnChamber7.addEventListener('click', () => switchChamber(7));
+btnChamber8.addEventListener('click', () => switchChamber(8));
 
 function setPallet(pallet) {
   escapement.activePallet = pallet;
@@ -387,7 +421,9 @@ function spawnParticles(x, y, color, count = 18) {
 }
 
 function isRouteOpen() {
-  return currentChamberId === 3 ? escapement.routeUnlocked : sextant.aligned;
+  if (currentChamberId === 3) return escapement.routeUnlocked;
+  if (CHAMBER.timedDuration) return timedLaneRemaining > 0;
+  return sextant.aligned;
 }
 
 function isInsideSafeLane(x, y) {
@@ -442,6 +478,9 @@ function update(dt) {
 
   if (sextant.aligned && !wasAligned) {
     spawnParticles(CHAMBER.cx, CHAMBER.cy, '#2ec4b6', 24);
+    if (CHAMBER.timedDuration) {
+      timedLaneRemaining = CHAMBER.timedDuration;
+    }
     sextantActivations++;
     activationCountEl.textContent = sextantActivations;
     if (sextantActivations % 3 === 0 && CHAMBERS[4].conveyors) {
@@ -457,9 +496,15 @@ function update(dt) {
   angleRightVal.textContent = `${Math.round(sextant.rightAngle)}°`;
   alignmentFill.style.width = `${sextant.alignmentPct}%`;
 
-  if (sextant.aligned) {
+  if (timedLaneRemaining > 0) {
+    timedLaneRemaining = Math.max(0, timedLaneRemaining - dt);
+  }
+
+  if (isRouteOpen()) {
     laneDotEl.classList.add('aligned');
-    laneTextEl.textContent = 'SAFE SEA LANE: ACTIVE';
+    laneTextEl.textContent = CHAMBER.timedDuration
+      ? `TIMED LANE: ${timedLaneRemaining.toFixed(1)}s`
+      : 'SAFE SEA LANE: ACTIVE';
     alignmentLabel.textContent = 'HORIZON ALIGNED';
     alignmentLabel.style.color = '#2ec4b6';
   } else {
@@ -896,6 +941,18 @@ function drawCollectibles() {
       }
       ctx.closePath();
       ctx.fill();
+    } else if (item.type === 'nebula') {
+      ctx.shadowColor = '#ff6b6b';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ff6b6b';
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 15, 6, clockTime * 2, 0, Math.PI * 2);
+      ctx.stroke();
     } else {
       ctx.shadowColor = '#ffd166';
       ctx.shadowBlur = 16;
