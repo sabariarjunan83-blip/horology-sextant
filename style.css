@@ -111,6 +111,12 @@ canvas {
   text-shadow: 0 0 8px #52b788;
 }
 
+.phoenix-icon {
+  color: #ff5400;
+  font-size: 17px;
+  text-shadow: 0 0 8px #ff5400;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;

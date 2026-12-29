@@ -22,6 +22,8 @@ const orionCountEl = document.getElementById('orion-count');
 const orionTotalEl = document.getElementById('orion-total');
 const dracoCountEl = document.getElementById('draco-count');
 const dracoTotalEl = document.getElementById('draco-total');
+const phoenixCountEl = document.getElementById('phoenix-count');
+const phoenixTotalEl = document.getElementById('phoenix-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -41,10 +43,13 @@ const btnChamber7 = document.getElementById('btn-chamber-7');
 const btnChamber8 = document.getElementById('btn-chamber-8');
 const btnChamber9 = document.getElementById('btn-chamber-9');
 const btnChamber10 = document.getElementById('btn-chamber-10');
+const btnChamber11 = document.getElementById('btn-chamber-11');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
 const btnPalletExit = document.getElementById('btn-pallet-exit');
+const btnPalletBEntry = document.getElementById('btn-pallet-b-entry');
+const btnPalletBExit = document.getElementById('btn-pallet-b-exit');
 const escapementStatus = document.getElementById('escapement-status');
 
 const SAVE_KEY = 'horology_sextant_save_v1';
@@ -241,10 +246,28 @@ const CHAMBERS = {
       { x: 300, y: 365, w: 360, h: 36, dir: -1, speed: 70 },
     ],
   },
+  11: {
+    name: 'Twin Escapement Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 425,
+    chasmRight: 535,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 315,
+    startY: 290,
+    targetLeft: 15,
+    targetRight: -15,
+    tolerance: 4,
+    obstacles: [],
+  },
 };
 
 let timedLaneRemaining = 0;
 let dualPalletStep = 0; // 0: need Entry, 1: need Exit, 2: primed
+let twinEscA = null; // 'entry' | 'exit' | null
+let twinEscB = null; // 'entry' | 'exit' | null
 
 let sextantActivations = 0;
 
@@ -298,6 +321,8 @@ const collectibles = [
   { id: 'orion-2', type: 'orion', chamber: 9, x: 640, y: 290, collected: false, pulse: 2.2 },
   { id: 'draco-1', type: 'draco', chamber: 10, x: 630, y: 193, collected: false, pulse: 0.6 },
   { id: 'draco-2', type: 'draco', chamber: 10, x: 630, y: 383, collected: false, pulse: 2.1 },
+  { id: 'phoenix-1', type: 'phoenix', chamber: 11, x: 480, y: 290, collected: false, pulse: 0.5 },
+  { id: 'phoenix-2', type: 'phoenix', chamber: 11, x: 640, y: 290, collected: false, pulse: 2.0 },
 ];
 
 function loadProgress() {
@@ -335,6 +360,7 @@ function updateCounters() {
   const nebula = collectibles.filter((c) => c.type === 'nebula');
   const orion = collectibles.filter((c) => c.type === 'orion');
   const draco = collectibles.filter((c) => c.type === 'draco');
+  const phoenix = collectibles.filter((c) => c.type === 'phoenix');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -355,6 +381,8 @@ function updateCounters() {
   orionTotalEl.textContent = orion.length;
   dracoCountEl.textContent = draco.filter((c) => c.collected).length;
   dracoTotalEl.textContent = draco.length;
+  phoenixCountEl.textContent = phoenix.filter((c) => c.collected).length;
+  phoenixTotalEl.textContent = phoenix.length;
 }
 
 loadProgress();
@@ -395,9 +423,14 @@ function switchChamber(id) {
   btnChamber8.classList.toggle('active', id === 8);
   btnChamber9.classList.toggle('active', id === 9);
   btnChamber10.classList.toggle('active', id === 10);
+  btnChamber11.classList.toggle('active', id === 11);
   timedLaneRemaining = 0;
   dualPalletStep = 0;
-  escapementHud.classList.toggle('hidden', id !== 3 && id !== 9);
+  twinEscA = null;
+  twinEscB = null;
+  escapementHud.classList.toggle('hidden', id !== 3 && id !== 9 && id !== 11);
+  btnPalletBEntry.classList.toggle('hidden', id !== 11);
+  btnPalletBExit.classList.toggle('hidden', id !== 11);
 }
 
 btnChamber1.addEventListener('click', () => switchChamber(1));
@@ -410,8 +443,33 @@ btnChamber7.addEventListener('click', () => switchChamber(7));
 btnChamber8.addEventListener('click', () => switchChamber(8));
 btnChamber9.addEventListener('click', () => switchChamber(9));
 btnChamber10.addEventListener('click', () => switchChamber(10));
+btnChamber11.addEventListener('click', () => switchChamber(11));
+
+function setTwinPallet(which, pallet) {
+  if (which === 'A') {
+    twinEscA = pallet;
+    btnPalletEntry.classList.toggle('active', pallet === 'entry');
+    btnPalletExit.classList.toggle('active', pallet === 'exit');
+  } else {
+    twinEscB = pallet;
+    btnPalletBEntry.classList.toggle('active', pallet === 'entry');
+    btnPalletBExit.classList.toggle('active', pallet === 'exit');
+  }
+  if (twinEscA === 'exit' && twinEscB === 'exit') {
+    escapementStatus.textContent = 'TWIN ESCAPEMENTS SYNCHRONIZED — SEA LANE UNLOCKED';
+    escapementStatus.style.color = '#2ec4b6';
+    spawnParticles(CHAMBER.cx, CHAMBER.cy, '#ff5400', 24);
+  } else {
+    escapementStatus.textContent = `SYNC BOTH EXITS (A: ${twinEscA || '-'} | B: ${twinEscB || '-'})`;
+    escapementStatus.style.color = '#ffd166';
+  }
+}
 
 function setPallet(pallet) {
+  if (currentChamberId === 11) {
+    setTwinPallet('A', pallet);
+    return;
+  }
   escapement.activePallet = pallet;
   btnPalletEntry.classList.toggle('active', pallet === 'entry');
   btnPalletExit.classList.toggle('active', pallet === 'exit');
@@ -438,6 +496,17 @@ function setPallet(pallet) {
       ctx.lineTo(-11, -3);
       ctx.closePath();
       ctx.fill();
+    } else if (item.type === 'phoenix') {
+      ctx.shadowColor = '#ff5400';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ff5400';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(10, 4);
+      ctx.lineTo(0, 12);
+      ctx.lineTo(-10, 4);
+      ctx.closePath();
+      ctx.fill();
     } else {
       dualPalletStep = 0;
       escapementStatus.textContent = 'SEQUENCE RESET — PRESS ENTRY [1] FIRST';
@@ -459,10 +528,16 @@ function setPallet(pallet) {
 
 btnPalletEntry.addEventListener('click', () => setPallet('entry'));
 btnPalletExit.addEventListener('click', () => setPallet('exit'));
+btnPalletBEntry.addEventListener('click', () => setTwinPallet('B', 'entry'));
+btnPalletBExit.addEventListener('click', () => setTwinPallet('B', 'exit'));
 window.addEventListener('keydown', (e) => {
-  if (currentChamberId === 3 || currentChamberId === 9) {
+  if (currentChamberId === 3 || currentChamberId === 9 || currentChamberId === 11) {
     if (e.key === '1') setPallet('entry');
     if (e.key === '2') setPallet('exit');
+  }
+  if (currentChamberId === 11) {
+    if (e.key === '3') setTwinPallet('B', 'entry');
+    if (e.key === '4') setTwinPallet('B', 'exit');
   }
 });
 
@@ -514,6 +589,7 @@ function spawnParticles(x, y, color, count = 18) {
 function isRouteOpen() {
   if (currentChamberId === 3) return escapement.routeUnlocked;
   if (currentChamberId === 9) return dualPalletStep === 2 && sextant.aligned;
+  if (currentChamberId === 11) return twinEscA === 'exit' && twinEscB === 'exit';
   if (CHAMBER.timedDuration) return timedLaneRemaining > 0;
   return sextant.aligned;
 }
@@ -1072,6 +1148,17 @@ function drawCollectibles() {
       ctx.lineTo(7, 12);
       ctx.lineTo(-7, 12);
       ctx.lineTo(-11, -3);
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'phoenix') {
+      ctx.shadowColor = '#ff5400';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ff5400';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(10, 4);
+      ctx.lineTo(0, 12);
+      ctx.lineTo(-10, 4);
       ctx.closePath();
       ctx.fill();
     } else {
