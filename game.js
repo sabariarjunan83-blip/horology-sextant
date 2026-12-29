@@ -42,6 +42,8 @@ const solsticeCountEl = document.getElementById('solstice-count');
 const solsticeTotalEl = document.getElementById('solstice-total');
 const zenithCountEl = document.getElementById('zenith-count');
 const zenithTotalEl = document.getElementById('zenith-total');
+const vertexCountEl = document.getElementById('vertex-count');
+const vertexTotalEl = document.getElementById('vertex-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -71,6 +73,7 @@ const btnChamber17 = document.getElementById('btn-chamber-17');
 const btnChamber18 = document.getElementById('btn-chamber-18');
 const btnChamber19 = document.getElementById('btn-chamber-19');
 const btnChamber20 = document.getElementById('btn-chamber-20');
+const btnChamber21 = document.getElementById('btn-chamber-21');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -494,6 +497,26 @@ const CHAMBERS = {
       { x: 610, y: 290, radius: 32, slipSpeed: -90 },
     ],
   },
+  21: {
+    name: 'Continuous Passage',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 425,
+    chasmRight: 535,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 310,
+    startY: 290,
+    targetLeft: 18,
+    targetRight: -18,
+    tolerance: 3,
+    obstacles: [],
+    gearPlatforms: [
+      { hubX: 355, hubY: 290, orbitR: 52, radius: 28, speed: 1.4, phase: 0, x: 355, y: 290, prevX: 355, prevY: 290 },
+      { hubX: 605, hubY: 290, orbitR: 52, radius: 28, speed: -1.4, phase: Math.PI, x: 605, y: 290, prevX: 605, prevY: 290 },
+    ],
+  },
 };
 
 let timedLaneRemaining = 0;
@@ -576,6 +599,8 @@ const collectibles = [
   { id: 'solstice-2', type: 'solstice', chamber: 19, x: 645, y: 290, collected: false, pulse: 2.0 },
   { id: 'zenith-1', type: 'zenith', chamber: 20, x: 635, y: 209, collected: false, pulse: 0.8 },
   { id: 'zenith-2', type: 'zenith', chamber: 20, x: 635, y: 371, collected: false, pulse: 2.4 },
+  { id: 'vertex-1', type: 'vertex', chamber: 21, x: 480, y: 290, collected: false, pulse: 0.6 },
+  { id: 'vertex-2', type: 'vertex', chamber: 21, x: 645, y: 290, collected: false, pulse: 2.1 },
 ];
 
 function loadProgress() {
@@ -623,6 +648,7 @@ function updateCounters() {
   const eternity = collectibles.filter((c) => c.type === 'eternity');
   const solstice = collectibles.filter((c) => c.type === 'solstice');
   const zenith = collectibles.filter((c) => c.type === 'zenith');
+  const vertex = collectibles.filter((c) => c.type === 'vertex');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -663,6 +689,8 @@ function updateCounters() {
   solsticeTotalEl.textContent = solstice.length;
   zenithCountEl.textContent = zenith.filter((c) => c.collected).length;
   zenithTotalEl.textContent = zenith.length;
+  vertexCountEl.textContent = vertex.filter((c) => c.collected).length;
+  vertexTotalEl.textContent = vertex.length;
 }
 
 loadProgress();
@@ -713,6 +741,7 @@ function switchChamber(id) {
   btnChamber18.classList.toggle('active', id === 18);
   btnChamber19.classList.toggle('active', id === 19);
   btnChamber20.classList.toggle('active', id === 20);
+  btnChamber21.classList.toggle('active', id === 21);
   timedLaneRemaining = 0;
   dualPalletStep = 0;
   twinEscA = null;
@@ -743,6 +772,7 @@ btnChamber17.addEventListener('click', () => switchChamber(17));
 btnChamber18.addEventListener('click', () => switchChamber(18));
 btnChamber19.addEventListener('click', () => switchChamber(19));
 btnChamber20.addEventListener('click', () => switchChamber(20));
+btnChamber21.addEventListener('click', () => switchChamber(21));
 
 function setTwinPallet(which, pallet) {
   if (which === 'A') {
@@ -904,6 +934,16 @@ function setPallet(pallet) {
       ctx.lineTo(12, 0);
       ctx.lineTo(0, 14);
       ctx.lineTo(-12, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'vertex') {
+      ctx.shadowColor = '#48cae4';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#48cae4';
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(12, 10);
+      ctx.lineTo(-12, 10);
       ctx.closePath();
       ctx.fill();
     } else {
@@ -1679,6 +1719,16 @@ function drawCollectibles() {
       ctx.lineTo(12, 0);
       ctx.lineTo(0, 14);
       ctx.lineTo(-12, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'vertex') {
+      ctx.shadowColor = '#48cae4';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#48cae4';
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.lineTo(12, 10);
+      ctx.lineTo(-12, 10);
       ctx.closePath();
       ctx.fill();
     } else {

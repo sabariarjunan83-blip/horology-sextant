@@ -171,6 +171,12 @@ canvas {
   text-shadow: 0 0 10px #00f5d4;
 }
 
+.vertex-icon {
+  color: #48cae4;
+  font-size: 16px;
+  text-shadow: 0 0 10px #48cae4;
+}
+
 #escapement-hud {
   position: absolute;
   bottom: 108px;
