@@ -10,6 +10,10 @@ const lunarisCountEl = document.getElementById('lunaris-count');
 const lunarisTotalEl = document.getElementById('lunaris-total');
 const aetherCountEl = document.getElementById('aether-count');
 const aetherTotalEl = document.getElementById('aether-total');
+const chronosCountEl = document.getElementById('chronos-count');
+const chronosTotalEl = document.getElementById('chronos-total');
+const eclipseCountEl = document.getElementById('eclipse-count');
+const eclipseTotalEl = document.getElementById('eclipse-total');
 const activationCountEl = document.getElementById('activation-count');
 const laneDotEl = document.getElementById('lane-dot');
 const laneTextEl = document.getElementById('lane-text');
@@ -23,6 +27,8 @@ const btnChamber1 = document.getElementById('btn-chamber-1');
 const btnChamber2 = document.getElementById('btn-chamber-2');
 const btnChamber3 = document.getElementById('btn-chamber-3');
 const btnChamber4 = document.getElementById('btn-chamber-4');
+const btnChamber5 = document.getElementById('btn-chamber-5');
+const btnChamber6 = document.getElementById('btn-chamber-6');
 const btnResetSave = document.getElementById('btn-reset-save');
 const escapementHud = document.getElementById('escapement-hud');
 const btnPalletEntry = document.getElementById('btn-pallet-entry');
@@ -105,6 +111,45 @@ const CHAMBERS = {
       { x: 310, y: 333, w: 340, h: 42, dir: -1, speed: 65 },
     ],
   },
+  5: {
+    name: 'Spring Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 430,
+    chasmRight: 530,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 315,
+    startY: 290,
+    targetLeft: 14,
+    targetRight: -20,
+    tolerance: 4,
+    obstacles: [
+      { baseX: 380, baseY: 290, dx: 0, dy: 90, speed: 2.1, phase: 0.4, radius: 15, x: 380, y: 290 },
+      { baseX: 580, baseY: 290, dx: 0, dy: 90, speed: 2.4, phase: 2.0, radius: 15, x: 580, y: 290 },
+    ],
+    coils: [
+      { x: 365, y: 220, radius: 36, slipSpeed: 85 },
+      { x: 595, y: 360, radius: 36, slipSpeed: -85 },
+    ],
+  },
+  6: {
+    name: 'Eclipse Chamber',
+    cx: 480,
+    cy: 290,
+    radius: 230,
+    chasmLeft: 425,
+    chasmRight: 535,
+    laneTop: 255,
+    laneBottom: 325,
+    startX: 315,
+    startY: 290,
+    targetLeft: 25,
+    targetRight: -25,
+    tolerance: 2,
+    obstacles: [],
+  },
 };
 
 let sextantActivations = 0;
@@ -147,6 +192,10 @@ const collectibles = [
   { id: 'lunaris-2', type: 'lunaris', chamber: 3, x: 640, y: 290, collected: false, pulse: 2.6 },
   { id: 'aether-1', type: 'aether', chamber: 4, x: 625, y: 226, collected: false, pulse: 0.8 },
   { id: 'aether-2', type: 'aether', chamber: 4, x: 625, y: 354, collected: false, pulse: 2.1 },
+  { id: 'chronos-1', type: 'chronos', chamber: 5, x: 480, y: 290, collected: false, pulse: 0.4 },
+  { id: 'chronos-2', type: 'chronos', chamber: 5, x: 640, y: 290, collected: false, pulse: 1.9 },
+  { id: 'eclipse-1', type: 'eclipse', chamber: 6, x: 480, y: 290, collected: false, pulse: 0.6 },
+  { id: 'eclipse-2', type: 'eclipse', chamber: 6, x: 645, y: 290, collected: false, pulse: 2.3 },
 ];
 
 function loadProgress() {
@@ -178,6 +227,8 @@ function updateCounters() {
   const solaris = collectibles.filter((c) => c.type === 'solaris');
   const lunaris = collectibles.filter((c) => c.type === 'lunaris');
   const aether = collectibles.filter((c) => c.type === 'aether');
+  const chronos = collectibles.filter((c) => c.type === 'chronos');
+  const eclipse = collectibles.filter((c) => c.type === 'eclipse');
   novaCountEl.textContent = novas.filter((c) => c.collected).length;
   novaTotalEl.textContent = novas.length;
   solarisCountEl.textContent = solaris.filter((c) => c.collected).length;
@@ -186,6 +237,10 @@ function updateCounters() {
   lunarisTotalEl.textContent = lunaris.length;
   aetherCountEl.textContent = aether.filter((c) => c.collected).length;
   aetherTotalEl.textContent = aether.length;
+  chronosCountEl.textContent = chronos.filter((c) => c.collected).length;
+  chronosTotalEl.textContent = chronos.length;
+  eclipseCountEl.textContent = eclipse.filter((c) => c.collected).length;
+  eclipseTotalEl.textContent = eclipse.length;
 }
 
 loadProgress();
@@ -220,6 +275,8 @@ function switchChamber(id) {
   btnChamber2.classList.toggle('active', id === 2);
   btnChamber3.classList.toggle('active', id === 3);
   btnChamber4.classList.toggle('active', id === 4);
+  btnChamber5.classList.toggle('active', id === 5);
+  btnChamber6.classList.toggle('active', id === 6);
   escapementHud.classList.toggle('hidden', id !== 3);
 }
 
@@ -227,6 +284,8 @@ btnChamber1.addEventListener('click', () => switchChamber(1));
 btnChamber2.addEventListener('click', () => switchChamber(2));
 btnChamber3.addEventListener('click', () => switchChamber(3));
 btnChamber4.addEventListener('click', () => switchChamber(4));
+btnChamber5.addEventListener('click', () => switchChamber(5));
+btnChamber6.addEventListener('click', () => switchChamber(6));
 
 function setPallet(pallet) {
   escapement.activePallet = pallet;
@@ -415,6 +474,19 @@ function update(dt) {
     }
   }
 
+  // Slipping Mainspring Coils (Chamber 5)
+  if (CHAMBER.coils) {
+    for (const coil of CHAMBER.coils) {
+      const dist = Math.hypot(player.x - coil.x, player.y - coil.y);
+      if (dist < coil.radius + player.radius) {
+        const slipX = player.x + coil.slipSpeed * dt;
+        const slipY = player.y + Math.sin(clockTime * 4) * 45 * dt;
+        if (isWalkable(slipX, player.y)) player.x = slipX;
+        if (isWalkable(player.x, slipY)) player.y = slipY;
+      }
+    }
+  }
+
   // Moving Obstacles & Collision Detection (Shifting Shoal Chamber)
   for (const obs of CHAMBER.obstacles) {
     obs.x = obs.baseX + Math.sin(clockTime * obs.speed + obs.phase) * obs.dx;
@@ -575,6 +647,22 @@ function drawChamber() {
     }
   }
 
+  // Slipping Mainspring Coils (Chamber 5)
+  if (CHAMBER.coils) {
+    for (const coil of CHAMBER.coils) {
+      ctx.save();
+      ctx.translate(coil.x, coil.y);
+      ctx.strokeStyle = '#4cc9f0';
+      ctx.lineWidth = 2;
+      for (let r = 10; r <= coil.radius; r += 8) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, clockTime * 2, clockTime * 2 + Math.PI * 1.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   // Moving Obstacles (Shifting Shoal)
   for (const obs of CHAMBER.obstacles) {
     ctx.save();
@@ -706,6 +794,30 @@ function drawCollectibles() {
       ctx.lineTo(0, 13);
       ctx.lineTo(-10, 0);
       ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'chronos') {
+      ctx.shadowColor = '#4cc9f0';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#4cc9f0';
+      ctx.beginPath();
+      ctx.moveTo(-9, -11);
+      ctx.lineTo(9, -11);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(9, 11);
+      ctx.lineTo(-9, 11);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else if (item.type === 'eclipse') {
+      ctx.shadowColor = '#f72585';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#f72585';
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#101420';
+      ctx.beginPath();
+      ctx.arc(3, 0, 8, 0, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.shadowColor = '#ffd166';
